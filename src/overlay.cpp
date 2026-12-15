@@ -1,4 +1,5 @@
 #include "overlay.h"
+#include "ui_font.h"
 
 #include <gdiplus.h>
 #include <algorithm>
@@ -246,7 +247,7 @@ bool OverlayWindow::update_layered_bitmap(
     {
         Gdiplus::Graphics g(mem_dc_);
         g.SetSmoothingMode(Gdiplus::SmoothingModeAntiAlias);
-        g.SetTextRenderingHint(Gdiplus::TextRenderingHintAntiAliasGridFit);
+        g.SetTextRenderingHint(Gdiplus::TextRenderingHintAntiAlias);
         g.Clear(Gdiplus::Color(0, 0, 0, 0));
         draw_fn(&g, dst_x, dst_y, dst_w, dst_h);
     }
@@ -505,6 +506,13 @@ void OverlayWindow::show_matches(int inv_left, int inv_top, int inv_right, int i
     render_current_cells();
 }
 
+void OverlayWindow::set_opacity(float opacity_01) {
+    opacity_scale_ = std::clamp(opacity_01, 0.1f, 1.0f);
+    if (visible_ && !banner_mode_) {
+        render_current_cells();
+    }
+}
+
 void OverlayWindow::show_banner(const std::wstring& text, int anchor_x, int anchor_y, int anchor_w) {
     banner_mode_ = true;
     has_debug_ = false;
@@ -524,20 +532,18 @@ void OverlayWindow::show_banner(const std::wstring& text, int anchor_x, int anch
     update_layered_bitmap(dst_x, dst_y, dst_w, dst_h,
                           [&](void* gfx_ptr, int, int, int w, int h) {
         auto* g = static_cast<Gdiplus::Graphics*>(gfx_ptr);
-        Gdiplus::FontFamily family(L"Georgia");
-        Gdiplus::Font font(&family, 14.0f, Gdiplus::FontStyleBold, Gdiplus::UnitPixel);
+        Gdiplus::Font font(UiFonts::smallcaps(), 15.5f, Gdiplus::FontStyleRegular, Gdiplus::UnitPixel);
         Gdiplus::StringFormat fmt;
         fmt.SetAlignment(Gdiplus::StringAlignmentCenter);
         fmt.SetLineAlignment(Gdiplus::StringAlignmentCenter);
 
-        Gdiplus::SolidBrush bg(Gdiplus::Color(230, 18, 16, 14));
-        Gdiplus::Pen border(Gdiplus::Color(240, 212, 175, 85), 1.8f);
-        Gdiplus::SolidBrush fg(Gdiplus::Color(255, 234, 224, 200));
+        Gdiplus::SolidBrush bg(Gdiplus::Color(232, 16, 14, 12));
+        Gdiplus::Pen border(Gdiplus::Color(235, 166, 136, 74), 1.6f);
 
         g->FillRectangle(&bg, 4.0f, 4.0f, static_cast<float>(w - 8), static_cast<float>(h - 8));
         g->DrawRectangle(&border, 4.0f, 4.0f, static_cast<float>(w - 8), static_cast<float>(h - 8));
 
         Gdiplus::RectF rect(10.0f, 4.0f, static_cast<float>(w - 20), static_cast<float>(h - 8));
-        g->DrawString(text.c_str(), -1, &font, rect, &fmt, &fg);
+        draw_poe_string(*g, text.c_str(), font, rect, fmt, Gdiplus::Color(235, 224, 212, 184), 1.2f);
     });
 }

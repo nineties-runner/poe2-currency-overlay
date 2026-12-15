@@ -41,6 +41,7 @@ public:
                       float opacity_01,
                       const DebugOverlayData* debug = nullptr);
     void show_banner(const std::wstring& text, int anchor_x = 0, int anchor_y = 0, int anchor_w = 0);
+    void set_opacity(float opacity_01);
     void hide();
     void fade_out();
     bool tick_fade();

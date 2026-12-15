@@ -3,6 +3,7 @@
 #include "matcher.h"
 #include "overlay.h"
 #include "settings_ui.h"
+#include "ui_font.h"
 
 #include <windows.h>
 #include <gdiplus.h>
@@ -654,18 +655,25 @@ void open_settings_window() {
     }
 
     SettingsCallbacks cbs;
-    cbs.on_apply = [](const AppConfig& updated) {
+    cbs.on_change = [](const AppConfig& updated, bool reload_templates, bool save_disk) {
         {
             std::lock_guard<std::mutex> lk(g_app.data_mutex);
             g_app.cfg = updated;
-            save_full_config(g_app.config_path, g_app.cfg);
-            g_app.matcher.load_templates(g_app.root_dir, g_app.cfg);
+            if (save_disk) {
+                save_full_config(g_app.config_path, g_app.cfg);
+            }
+            if (reload_templates) {
+                g_app.matcher.load_templates(g_app.root_dir, g_app.cfg);
+            }
         }
         g_app.highlight_enabled.store(updated.always_on);
         g_app.debug_enabled.store(updated.debug_mode);
-        register_configured_hotkeys(updated);
+        g_app.last_ui_snap.opacity = updated.opacity / 100.0f;
+        g_app.overlay.set_opacity(updated.opacity / 100.0f);
+        if (save_disk) {
+            register_configured_hotkeys(updated);
+        }
         g_app.config_gen.fetch_add(1);
-        show_toast(L"Settings saved & applied.");
     };
     cbs.on_calibrate = []() {
         handle_calibration();
@@ -777,6 +785,7 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int) {
     if (Gdiplus::GdiplusStartup(&gdiplusToken, &gdiplusStartupInput, nullptr) != Gdiplus::Ok) {
         return 1;
     }
+    UiFonts::init(hInst);
 
     g_app.hInst = hInst;
     g_app.root_dir = get_exe_dir();
@@ -834,6 +843,7 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int) {
     Shell_NotifyIconW(NIM_DELETE, &g_app.nid);
     g_app.overlay.destroy();
     DestroyWindow(g_app.msg_hwnd);
+    UiFonts::shutdown();
     Gdiplus::GdiplusShutdown(gdiplusToken);
     return 0;
 }
