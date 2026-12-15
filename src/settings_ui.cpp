@@ -281,8 +281,10 @@ void SettingsWindow::build_chrome_bitmap() {
                     static_cast<float>(kPanelW - 6), static_cast<float>(kPanelH - 6));
 }
 
-void SettingsWindow::open(HINSTANCE hInst, const AppConfig& cfg, SettingsCallbacks cbs) {
+void SettingsWindow::open(HINSTANCE hInst, const AppConfig& cfg, bool initial_frozen, SettingsCallbacks cbs) {
     if (hwnd_ && IsWindow(hwnd_)) {
+        frozen_ = initial_frozen;
+        InvalidateRect(hwnd_, nullptr, FALSE);
         SetForegroundWindow(hwnd_);
         return;
     }
@@ -298,6 +300,7 @@ void SettingsWindow::open(HINSTANCE hInst, const AppConfig& cfg, SettingsCallbac
     RegisterClassExW(&wc);
 
     cfg_ = cfg;
+    frozen_ = initial_frozen;
     cbs_ = std::move(cbs);
     active_tab_ = 0;
     dragging_slider_ = 0;
@@ -330,6 +333,13 @@ void SettingsWindow::close() {
     }
     hwnd_ = nullptr;
     free_chrome_bitmap();
+}
+
+void SettingsWindow::set_frozen(bool frozen) {
+    frozen_ = frozen;
+    if (hwnd_ && IsWindow(hwnd_)) {
+        InvalidateRect(hwnd_, nullptr, FALSE);
+    }
 }
 
 void SettingsWindow::notify_change(bool reload_templates, bool save_disk) {
@@ -592,7 +602,9 @@ void SettingsWindow::paint(HDC hdc) {
             // Row 6: Screenshot Freeze
             draw_row_band(6, y, 44);
             draw_poe_string(g, L"Screenshot Freeze", f_lbl, Gdiplus::RectF(kPanelX + 22.0f, static_cast<float>(y), 210.0f, 44.0f), fmt_l, col_lbl);
-            draw_recessed_box(kCtrlX, y + 8, 148, 28, L"Toggle Freeze", false);
+            draw_recessed_box(kCtrlX, y + 8, 148, 28,
+                              frozen_ ? L"Frozen (On)" : L"Toggle Freeze",
+                              frozen_ || (hover_btn_ == 4));
         } else if (active_tab_ == 1) {
             int y = kPanelY + 18;
             draw_poe_string(g, L"Keybind Settings", f_sec,
@@ -791,7 +803,10 @@ void SettingsWindow::on_lbutton_down(int x, int y) {
         }
         row_y += 46;
         if (pt_in_rect(x, y, kCtrlX, row_y + 6, 152, 32)) {
-            if (cbs_.on_freeze) cbs_.on_freeze();
+            if (cbs_.on_freeze) {
+                frozen_ = cbs_.on_freeze();
+                InvalidateRect(hwnd_, nullptr, FALSE);
+            }
             return;
         }
     } else if (active_tab_ == 1) {
@@ -830,6 +845,7 @@ void SettingsWindow::on_mouse_move(int x, int y) {
 
     int nh = -1;
     if (pt_in_rect(x, y, kCloseX - 4, kCloseY - 4, kCloseSz + 8, kCloseSz + 8)) nh = 3;
+    else if (active_tab_ == 0 && pt_in_rect(x, y, kCtrlX, kPanelY + 56 + 6 * 46 + 6, 152, 32)) nh = 4;
     else {
         for (int i = 0; i < 3; ++i) {
             if (pt_in_rect(x, y, kBtnX[i], kBtnY, kBtnW, kBtnH)) nh = i;

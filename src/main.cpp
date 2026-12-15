@@ -510,6 +510,10 @@ void apply_pending_snapshot() {
     g_app.overlay.show_matches(snap.inv_left, snap.inv_top, snap.inv_right, snap.inv_bottom,
                                snap.cols, snap.rows, snap.matches, snap.opacity,
                                snap.debug_mode ? &snap.dbg : nullptr);
+    if (g_app.settings_ui.is_open()) {
+        SetWindowPos(g_app.settings_ui.hwnd(), HWND_TOPMOST, 0, 0, 0, 0,
+                     SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    }
     ensure_anim_timer();
 }
 
@@ -547,6 +551,7 @@ void toggle_debug() {
 void toggle_freeze() {
     bool next = !g_app.frozen.load();
     g_app.frozen.store(next);
+    g_app.settings_ui.set_frozen(next);
     update_esc_hotkey();
 
     if (next) {
@@ -670,6 +675,10 @@ void open_settings_window() {
         g_app.debug_enabled.store(updated.debug_mode);
         g_app.last_ui_snap.opacity = updated.opacity / 100.0f;
         g_app.overlay.set_opacity(updated.opacity / 100.0f);
+        if (g_app.settings_ui.is_open()) {
+            SetWindowPos(g_app.settings_ui.hwnd(), HWND_TOPMOST, 0, 0, 0, 0,
+                         SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        }
         if (save_disk) {
             register_configured_hotkeys(updated);
         }
@@ -678,11 +687,12 @@ void open_settings_window() {
     cbs.on_calibrate = []() {
         handle_calibration();
     };
-    cbs.on_freeze = []() {
+    cbs.on_freeze = []() -> bool {
         toggle_freeze();
+        return g_app.frozen.load();
     };
 
-    g_app.settings_ui.open(g_app.hInst, cfg_copy, std::move(cbs));
+    g_app.settings_ui.open(g_app.hInst, cfg_copy, g_app.frozen.load(), std::move(cbs));
 }
 
 void show_tray_menu(HWND hwnd) {

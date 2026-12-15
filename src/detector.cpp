@@ -106,8 +106,12 @@ TargetWindowInfo find_target_window(const std::string& title_substr) {
             POINT pt{0, 0};
             ClientToScreen(hwnd, &pt);
 
+            DWORD fg_pid = 0;
+            if (c->fg) GetWindowThreadProcessId(c->fg, &fg_pid);
+            bool own_fg = (fg_pid == GetCurrentProcessId());
+
             c->result.found = true;
-            c->result.is_foreground = (hwnd == c->fg);
+            c->result.is_foreground = (hwnd == c->fg) || own_fg;
             c->result.x = pt.x;
             c->result.y = pt.y;
             c->result.w = cw;
