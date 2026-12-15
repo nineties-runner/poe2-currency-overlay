@@ -16,6 +16,12 @@ struct TemplateSample {
     float r;
 };
 
+struct GradSample {
+    uint16_t idx;
+    float gx;
+    float gy;
+};
+
 struct IconTemplate {
     std::string category;
     std::string id;
@@ -27,6 +33,9 @@ struct IconTemplate {
     float mean_g = 0.0f;
     float mean_r = 0.0f;
     float inv_norm = 0.0f;
+
+    std::vector<GradSample> grad_samples;
+    float grad_inv_norm = 0.0f;
 
     std::vector<TemplateSample> coarse_samples;
     float coarse_mean_b = 0.0f;

@@ -283,7 +283,39 @@ float compute_ncc(const IconTemplate& tmpl, const uint8_t* patch32, int ox = 0, 
     }
 
     if (p_norm_sq < 1e-3f) return -1.0f;
-    return dot * tmpl.inv_norm / std::sqrt(p_norm_sq);
+    float rgb_ncc = dot * tmpl.inv_norm / std::sqrt(p_norm_sq);
+
+    // Color/chroma consistency penalty: rejects gray UI buttons matching colored icons
+    float p_lum = std::max(1.0f, 0.114f * pb_mean + 0.587f * pg_mean + 0.299f * pr_mean);
+    float t_lum = std::max(1.0f, 0.114f * tmpl.mean_b + 0.587f * tmpl.mean_g + 0.299f * tmpl.mean_r);
+    float d_rg = (pr_mean - pg_mean) / p_lum - (tmpl.mean_r - tmpl.mean_g) / t_lum;
+    float d_gb = (pg_mean - pb_mean) / p_lum - (tmpl.mean_g - tmpl.mean_b) / t_lum;
+    float chroma_dist = std::sqrt(d_rg * d_rg + d_gb * d_gb);
+    float color_pen = std::max(0.0f, (chroma_dist - 0.22f) * 0.45f);
+
+    if (tmpl.grad_samples.empty() || tmpl.grad_inv_norm <= 0.0f) {
+        return rgb_ncc - color_pen;
+    }
+
+    auto patch_lum = [&](int x, int y) -> float {
+        x = std::clamp(x, 0, N - 1);
+        y = std::clamp(y, 0, N - 1);
+        const uint8_t* p = patch32 + (y * N + x) * 4;
+        return 0.114f * p[0] + 0.587f * p[1] + 0.299f * p[2];
+    };
+
+    float g_dot = 0.0f;
+    float pg_norm_sq = 0.0f;
+    for (const auto& gs : tmpl.grad_samples) {
+        int x = static_cast<int>(gs.idx % N) + ox;
+        int y = static_cast<int>(gs.idx / N) + oy;
+        float pgx = patch_lum(x + 1, y) - patch_lum(x - 1, y);
+        float pgy = patch_lum(x, y + 1) - patch_lum(x, y - 1);
+        g_dot += pgx * gs.gx + pgy * gs.gy;
+        pg_norm_sq += pgx * pgx + pgy * pgy;
+    }
+    float grad_ncc = (pg_norm_sq > 1e-3f) ? (g_dot * tmpl.grad_inv_norm / std::sqrt(pg_norm_sq)) : 0.0f;
+    return 0.65f * rgb_ncc + 0.35f * grad_ncc - color_pen;
 }
 
 int get_png_encoder_clsid(CLSID* pClsid) {
@@ -397,6 +429,36 @@ bool TemplateMatcher::build_template_from_bgra32(const uint8_t* base, int stride
     }
     if (norm_sq < 1.0) return false;
     tmpl.inv_norm = static_cast<float>(1.0 / std::sqrt(norm_sq));
+
+    // Precompute luminance gradient samples (central differences) for shape/edge matching
+    float lum_grid[kPatchSize * kPatchSize]{};
+    uint8_t alpha_grid[kPatchSize * kPatchSize]{};
+    for (int y = 0; y < kPatchSize; ++y) {
+        const uint8_t* row = base + y * stride;
+        for (int x = 0; x < kPatchSize; ++x) {
+            const uint8_t* px = row + x * 4;
+            float a = px[3] / 255.0f;
+            lum_grid[y * kPatchSize + x] = (0.114f * px[0] + 0.587f * px[1] + 0.299f * px[2]) * a;
+            alpha_grid[y * kPatchSize + x] = px[3];
+        }
+    }
+    double g_norm_sq = 0.0;
+    for (int y = 2; y < kPatchSize - 2; ++y) {
+        for (int x = 2; x < kPatchSize - 2; ++x) {
+            if (!is_active_mask_pixel(x, y)) continue;
+            if (alpha_grid[y * kPatchSize + x] < 96) continue;
+            float gx = lum_grid[y * kPatchSize + (x + 1)] - lum_grid[y * kPatchSize + (x - 1)];
+            float gy = lum_grid[(y + 1) * kPatchSize + x] - lum_grid[(y - 1) * kPatchSize + x];
+            if (gx * gx + gy * gy < 16.0f) continue;
+            tmpl.grad_samples.push_back({static_cast<uint16_t>(y * kPatchSize + x), gx, gy});
+            g_norm_sq += static_cast<double>(gx * gx + gy * gy);
+        }
+    }
+    if (tmpl.grad_samples.size() >= 12 && g_norm_sq >= 1.0) {
+        tmpl.grad_inv_norm = static_cast<float>(1.0 / std::sqrt(g_norm_sq));
+    } else {
+        tmpl.grad_samples.clear();
+    }
 
     templates_.push_back(std::move(tmpl));
     return true;

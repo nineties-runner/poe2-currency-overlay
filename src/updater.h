@@ -7,7 +7,7 @@
 #include <unordered_set>
 #include <vector>
 
-inline constexpr const char* kAppVersion = "1.1.0";
+inline constexpr const char* kAppVersion = "1.1.1";
 
 struct JsonValue {
     enum Type { Null, Bool, Number, String, Array, Object } type = Null;

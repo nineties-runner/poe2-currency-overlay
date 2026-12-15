@@ -304,11 +304,19 @@ void scanner_worker_loop() {
     TargetWindowInfo prev_win{};
     CellCache cell_cache;
     std::vector<std::optional<CellMatch>> sticky;
-    std::vector<int> pending_cursor_hits;
-    int prev_cursor_col = -1;
-    int prev_cursor_row = -1;
+    std::vector<CellDebugInfo> last_cells;
+    bool have_initial_scan = false;
+    bool prev_cursor_in_inv = false;
+    bool prev_lmb_down = false;
+    bool pending_click_scan = false;
+    bool pending_click_full = false;
+    std::chrono::steady_clock::time_point click_scan_due{};
+    int click_col = -1;
+    int click_row = -1;
     uint64_t frame_num = 0;
     double last_grid_ms = 0.0;
+    double last_cap_ms = 0.0;
+    double last_match_ms = 0.0;
     uint64_t seen_gen = 0;
     bool grid_icon_snapped = false;
 
@@ -320,11 +328,12 @@ void scanner_worker_loop() {
     auto reset_state = [&](int cols, int rows) {
         locked_grid = GridDetectResult{};
         grid_icon_snapped = false;
+        have_initial_scan = false;
+        pending_click_scan = false;
+        pending_click_full = false;
         cell_cache.clear();
         sticky.assign(static_cast<size_t>(cols * rows), std::nullopt);
-        pending_cursor_hits.assign(static_cast<size_t>(cols * rows), 0);
-        prev_cursor_col = -1;
-        prev_cursor_row = -1;
+        last_cells.clear();
     };
 
     auto sleep_ms = [](int ms) {
@@ -454,47 +463,7 @@ void scanner_worker_loop() {
         const size_t total_cells = static_cast<size_t>(cfg_copy.cols * cfg_copy.rows);
         if (sticky.size() != total_cells) {
             sticky.assign(total_cells, std::nullopt);
-            pending_cursor_hits.assign(total_cells, 0);
-        }
-
-        std::vector<uint8_t> bgra;
-        int w = 0, h = 0;
-        auto tc0 = std::chrono::steady_clock::now();
-        bool ok = capture_screen_bgra(left, top, right, bottom, bgra, w, h);
-        auto tc1 = std::chrono::steady_clock::now();
-        double cap_ms = std::chrono::duration<double, std::milli>(tc1 - tc0).count();
-
-        std::vector<CellDebugInfo> cells;
-        std::vector<CellMatch> raw_matches;
-        double match_ms = 0.0;
-
-        if (ok) {
-            std::lock_guard<std::mutex> lk(g_app.data_mutex);
-            auto tm0 = std::chrono::steady_clock::now();
-            raw_matches = g_app.matcher.match_inventory(bgra.data(), w, h, cfg_copy, &cells, &cell_cache);
-            auto tm1 = std::chrono::steady_clock::now();
-            match_ms = std::chrono::duration<double, std::milli>(tm1 - tm0).count();
-        }
-
-        // One-time icon-driven sub-cell micro-calibration when 2+ items agree on an offset
-        if (cfg_copy.auto_detect_grid && locked_grid.detected && !grid_icon_snapped && raw_matches.size() >= 2) {
-            int sum_ox = 0, sum_oy = 0, nz_x = 0, nz_y = 0;
-            for (const auto& m : raw_matches) {
-                if (m.best_ox != 0) { sum_ox += m.best_ox; ++nz_x; }
-                if (m.best_oy != 0) { sum_oy += m.best_oy; ++nz_y; }
-            }
-            float cell_w = static_cast<float>(right - left) / std::max(1, cfg_copy.cols);
-            float cell_h = static_cast<float>(bottom - top) / std::max(1, cfg_copy.rows);
-            int dx = (nz_x >= 2) ? std::clamp(static_cast<int>(std::lround((static_cast<float>(sum_ox) / nz_x) * cell_w / 32.0f)), -4, 4) : 0;
-            int dy = (nz_y >= 2) ? std::clamp(static_cast<int>(std::lround((static_cast<float>(sum_oy) / nz_y) * cell_h / 32.0f)), -4, 4) : 0;
-            if (dx != 0 || dy != 0) {
-                locked_grid.left += dx;
-                locked_grid.right += dx;
-                locked_grid.top += dy;
-                locked_grid.bottom += dy;
-                cell_cache.clear();
-            }
-            grid_icon_snapped = true;
+            have_initial_scan = false;
         }
 
         POINT pt{};
@@ -508,57 +477,95 @@ void scanner_worker_loop() {
             cursor_row = std::clamp(static_cast<int>((pt.y - top) * cfg_copy.rows / std::max(1, bottom - top)),
                                     0, cfg_copy.rows - 1);
         }
-        bool cursor_moved_cell = (cursor_col != prev_cursor_col || cursor_row != prev_cursor_row);
-        prev_cursor_col = cursor_col;
-        prev_cursor_row = cursor_row;
 
-        bool cursor_cell_empty = false;
-        if (cursor_in_inv) {
-            for (const auto& cd : cells) {
-                if (cd.col == cursor_col && cd.row == cursor_row) {
-                    cursor_cell_empty = cd.is_uncovered_empty;
-                    break;
+        auto now_tp = std::chrono::steady_clock::now();
+        bool just_left_inv = (prev_cursor_in_inv && !cursor_in_inv);
+        bool lmb_released = (prev_lmb_down && !lmb_down);
+        if (lmb_released) {
+            pending_click_scan = true;
+            click_scan_due = now_tp + std::chrono::milliseconds(90);
+            pending_click_full = !cursor_in_inv;
+            click_col = cursor_col;
+            click_row = cursor_row;
+        }
+        prev_cursor_in_inv = cursor_in_inv;
+        prev_lmb_down = lmb_down;
+
+        bool do_full_scan = (!have_initial_scan) || just_left_inv ||
+                            (pending_click_scan && (pending_click_full || !cursor_in_inv) && now_tp >= click_scan_due);
+        bool do_cell_scan = (!do_full_scan) && pending_click_scan && !pending_click_full &&
+                            cursor_in_inv && now_tp >= click_scan_due;
+
+        if (do_full_scan || do_cell_scan) {
+            pending_click_scan = false;
+            std::vector<uint8_t> bgra;
+            int w = 0, h = 0;
+            auto tc0 = std::chrono::steady_clock::now();
+            bool ok = capture_screen_bgra(left, top, right, bottom, bgra, w, h);
+            auto tc1 = std::chrono::steady_clock::now();
+            last_cap_ms = std::chrono::duration<double, std::milli>(tc1 - tc0).count();
+
+            if (ok) {
+                std::vector<CellDebugInfo> cells;
+                std::vector<CellMatch> raw_matches;
+                {
+                    std::lock_guard<std::mutex> lk(g_app.data_mutex);
+                    auto tm0 = std::chrono::steady_clock::now();
+                    raw_matches = g_app.matcher.match_inventory(bgra.data(), w, h, cfg_copy, &cells, &cell_cache);
+                    auto tm1 = std::chrono::steady_clock::now();
+                    last_match_ms = std::chrono::duration<double, std::milli>(tm1 - tm0).count();
                 }
-            }
-        }
-        bool tooltip_possible = cursor_in_inv && !lmb_down && !cursor_cell_empty;
 
-        std::vector<std::optional<CellMatch>> raw_by_cell(total_cells, std::nullopt);
-        for (const auto& m : raw_matches) {
-            size_t idx = static_cast<size_t>(m.row * cfg_copy.cols + m.col);
-            if (idx < total_cells) raw_by_cell[idx] = m;
-        }
-
-        for (auto& cd : cells) {
-            size_t idx = static_cast<size_t>(cd.row * cfg_copy.cols + cd.col);
-            if (idx >= total_cells) continue;
-
-            if (raw_by_cell[idx].has_value()) {
-                bool brand_new_under_moving_cursor =
-                    !sticky[idx].has_value() && cursor_in_inv &&
-                    cd.col == cursor_col && cd.row == cursor_row &&
-                    (cursor_moved_cell || lmb_down);
-                if (brand_new_under_moving_cursor) {
-                    ++pending_cursor_hits[idx];
-                    if (pending_cursor_hits[idx] >= 2) {
-                        sticky[idx] = raw_by_cell[idx];
+                // One-time icon-driven sub-cell micro-calibration when 2+ items agree on an offset
+                if (do_full_scan && cfg_copy.auto_detect_grid && locked_grid.detected && !grid_icon_snapped && raw_matches.size() >= 2) {
+                    int sum_ox = 0, sum_oy = 0, nz_x = 0, nz_y = 0;
+                    for (const auto& m : raw_matches) {
+                        if (m.best_ox != 0) { sum_ox += m.best_ox; ++nz_x; }
+                        if (m.best_oy != 0) { sum_oy += m.best_oy; ++nz_y; }
                     }
-                } else {
-                    sticky[idx] = raw_by_cell[idx];
-                    pending_cursor_hits[idx] = 2;
+                    float cell_w = static_cast<float>(right - left) / std::max(1, cfg_copy.cols);
+                    float cell_h = static_cast<float>(bottom - top) / std::max(1, cfg_copy.rows);
+                    int dx = (nz_x >= 2) ? std::clamp(static_cast<int>(std::lround((static_cast<float>(sum_ox) / nz_x) * cell_w / 32.0f)), -4, 4) : 0;
+                    int dy = (nz_y >= 2) ? std::clamp(static_cast<int>(std::lround((static_cast<float>(sum_oy) / nz_y) * cell_h / 32.0f)), -4, 4) : 0;
+                    if (dx != 0 || dy != 0) {
+                        locked_grid.left += dx;
+                        locked_grid.right += dx;
+                        locked_grid.top += dy;
+                        locked_grid.bottom += dy;
+                        cell_cache.clear();
+                    }
+                    grid_icon_snapped = true;
                 }
-            } else {
-                pending_cursor_hits[idx] = 0;
-                if (sticky[idx].has_value()) {
-                    bool in_tooltip_zone =
-                        (cd.row < cursor_row) ||
-                        (cd.row == cursor_row && cd.col >= cursor_col - 1 && cd.col <= cursor_col + 4);
-                    if (cd.is_uncovered_empty || !tooltip_possible || !in_tooltip_zone) {
-                        sticky[idx].reset();
-                    } else {
-                        cd.matched = true;
-                        cd.best_name = sticky[idx]->name;
-                        cd.best_score = sticky[idx]->score;
+
+                std::vector<std::optional<CellMatch>> raw_by_cell(total_cells, std::nullopt);
+                for (const auto& m : raw_matches) {
+                    size_t idx = static_cast<size_t>(m.row * cfg_copy.cols + m.col);
+                    if (idx < total_cells) raw_by_cell[idx] = m;
+                }
+
+                if (do_full_scan) {
+                    sticky = std::move(raw_by_cell);
+                    last_cells = std::move(cells);
+                    have_initial_scan = true;
+                } else if (click_col >= 0 && click_row >= 0) {
+                    // Only update the clicked cell so tooltips over other cells never pollute matches
+                    size_t cidx = static_cast<size_t>(click_row * cfg_copy.cols + click_col);
+                    if (cidx < total_cells) {
+                        sticky[cidx] = raw_by_cell[cidx];
+                    }
+                    for (const auto& cd : cells) {
+                        if (cd.col == click_col && cd.row == click_row) {
+                            bool replaced = false;
+                            for (auto& lc : last_cells) {
+                                if (lc.col == click_col && lc.row == click_row) {
+                                    lc = cd;
+                                    replaced = true;
+                                    break;
+                                }
+                            }
+                            if (!replaced) last_cells.push_back(cd);
+                            break;
+                        }
                     }
                 }
             }
@@ -575,7 +582,8 @@ void scanner_worker_loop() {
         bool rect_changed = (left != last_sent_l || top != last_sent_t ||
                              right != last_sent_r || bottom != last_sent_b);
         bool opacity_changed = (opacity_01 != last_sent_opacity);
-        bool need_post = dbg_on || (want_visible != last_sent_visible) ||
+        bool need_post = (dbg_on && (do_full_scan || do_cell_scan || !last_sent_visible)) ||
+                         (want_visible != last_sent_visible) ||
                          rect_changed || opacity_changed ||
                          !matches_equal(display_matches, last_sent_matches);
 
@@ -596,12 +604,12 @@ void scanner_worker_loop() {
                 s.dbg.auto_grid = cfg_copy.auto_detect_grid;
                 s.dbg.grid = locked_grid;
                 s.dbg.frame_num = frame_num;
-                s.dbg.capture_ms = cap_ms;
+                s.dbg.capture_ms = last_cap_ms;
                 s.dbg.grid_ms = last_grid_ms;
-                s.dbg.match_ms = match_ms;
+                s.dbg.match_ms = last_match_ms;
                 s.dbg.template_count = tmpl_count;
                 s.dbg.protected_cols_right = cfg_copy.protected_cols_right;
-                s.dbg.cells = std::move(cells);
+                s.dbg.cells = last_cells;
             }
             post_snapshot(std::move(s));
 
@@ -614,7 +622,7 @@ void scanner_worker_loop() {
             last_sent_b = bottom;
         }
 
-        sleep_ms(cfg_copy.refresh_ms);
+        sleep_ms(30);
     }
 }
 
