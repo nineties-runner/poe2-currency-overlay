@@ -36,6 +36,8 @@ struct IconTemplate {
 struct CellMatch {
     int col = 0;
     int row = 0;
+    int best_ox = 0;
+    int best_oy = 0;
     std::string category;
     std::string id;
     std::string name;

@@ -575,9 +575,10 @@ std::vector<CellMatch> TemplateMatcher::match_inventory(const uint8_t* bgra, int
             std::partial_sort(coarse_cands.begin(), coarse_cands.begin() + coarse_limit, coarse_cands.end(),
                               [](const Cand& a, const Cand& b) { return a.score > b.score; });
 
-            // Stage 2: Fine 32x32 NCC on top 16
+            // Stage 2: Fine 32x32 NCC on top 24
             float best_score = -1.0f;
             size_t best_idx = coarse_cands[0].idx;
+            int best_ox = 0, best_oy = 0;
             fine_cands.clear();
             for (size_t k = 0; k < coarse_limit; ++k) {
                 size_t tidx = coarse_cands[k].idx;
@@ -589,9 +590,9 @@ std::vector<CellMatch> TemplateMatcher::match_inventory(const uint8_t* bgra, int
                 fine_cands.push_back({tidx, s});
             }
 
-            // Stage 3: +-2px shift refinement on top 6 if below threshold
-            if (best_score < cfg.match_threshold && !fine_cands.empty()) {
-                size_t shift_limit = std::min<size_t>(6, fine_cands.size());
+            // Stage 3: +-2px shift refinement on top 12 if below 0.85 (improves recall & feeds icon auto-snap)
+            if (best_score < 0.85f && !fine_cands.empty()) {
+                size_t shift_limit = std::min<size_t>(12, fine_cands.size());
                 std::partial_sort(fine_cands.begin(), fine_cands.begin() + shift_limit, fine_cands.end(),
                                   [](const Cand& a, const Cand& b) { return a.score > b.score; });
                 for (size_t k = 0; k < shift_limit; ++k) {
@@ -603,6 +604,8 @@ std::vector<CellMatch> TemplateMatcher::match_inventory(const uint8_t* bgra, int
                             if (s > best_score) {
                                 best_score = s;
                                 best_idx = tidx;
+                                best_ox = ox;
+                                best_oy = oy;
                             }
                         }
                     }
@@ -632,6 +635,8 @@ std::vector<CellMatch> TemplateMatcher::match_inventory(const uint8_t* bgra, int
             if (matched) {
                 m.col = c;
                 m.row = r;
+                m.best_ox = best_ox;
+                m.best_oy = best_oy;
                 m.category = t.category;
                 m.id = t.id;
                 m.name = t.name;

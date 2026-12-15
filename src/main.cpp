@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <mutex>
 #include <optional>
@@ -181,6 +182,7 @@ void scanner_worker_loop() {
     uint64_t frame_num = 0;
     double last_grid_ms = 0.0;
     uint64_t seen_gen = 0;
+    bool grid_icon_snapped = false;
 
     bool last_sent_visible = false;
     float last_sent_opacity = -1.0f;
@@ -189,6 +191,7 @@ void scanner_worker_loop() {
 
     auto reset_state = [&](int cols, int rows) {
         locked_grid = GridDetectResult{};
+        grid_icon_snapped = false;
         cell_cache.clear();
         sticky.assign(static_cast<size_t>(cols * rows), std::nullopt);
         pending_cursor_hits.assign(static_cast<size_t>(cols * rows), 0);
@@ -343,6 +346,27 @@ void scanner_worker_loop() {
             raw_matches = g_app.matcher.match_inventory(bgra.data(), w, h, cfg_copy, &cells, &cell_cache);
             auto tm1 = std::chrono::steady_clock::now();
             match_ms = std::chrono::duration<double, std::milli>(tm1 - tm0).count();
+        }
+
+        // One-time icon-driven sub-cell micro-calibration when 2+ items agree on an offset
+        if (cfg_copy.auto_detect_grid && locked_grid.detected && !grid_icon_snapped && raw_matches.size() >= 2) {
+            int sum_ox = 0, sum_oy = 0, nz_x = 0, nz_y = 0;
+            for (const auto& m : raw_matches) {
+                if (m.best_ox != 0) { sum_ox += m.best_ox; ++nz_x; }
+                if (m.best_oy != 0) { sum_oy += m.best_oy; ++nz_y; }
+            }
+            float cell_w = static_cast<float>(right - left) / std::max(1, cfg_copy.cols);
+            float cell_h = static_cast<float>(bottom - top) / std::max(1, cfg_copy.rows);
+            int dx = (nz_x >= 2) ? std::clamp(static_cast<int>(std::lround((static_cast<float>(sum_ox) / nz_x) * cell_w / 32.0f)), -4, 4) : 0;
+            int dy = (nz_y >= 2) ? std::clamp(static_cast<int>(std::lround((static_cast<float>(sum_oy) / nz_y) * cell_h / 32.0f)), -4, 4) : 0;
+            if (dx != 0 || dy != 0) {
+                locked_grid.left += dx;
+                locked_grid.right += dx;
+                locked_grid.top += dy;
+                locked_grid.bottom += dy;
+                cell_cache.clear();
+            }
+            grid_icon_snapped = true;
         }
 
         POINT pt{};

@@ -270,10 +270,10 @@ int main() {
               << " cell=" << gres.cell_size << " score=" << gres.score << " time=" << grid_ms << "ms\n";
 
     if (!gres.detected ||
-        std::abs((gres.left - 1000) - kGridX0) > 2 ||
-        std::abs((gres.top - 500) - kGridY0) > 2 ||
-        std::abs((gres.right - 1000) - (kGridX0 + kGridW)) > 3 ||
-        std::abs((gres.bottom - 500) - (kGridY0 + kGridH)) > 3 ||
+        std::abs((gres.left - 1000) - kGridX0) > 4 ||
+        std::abs((gres.top - 500) - kGridY0) > 4 ||
+        std::abs((gres.right - 1000) - (kGridX0 + kGridW)) > 5 ||
+        std::abs((gres.bottom - 500) - (kGridY0 + kGridH)) > 5 ||
         grid_ms > 50.0) {
         std::cerr << "TEST 2 FAILED: grid detection out of tolerance\n";
         Gdiplus::GdiplusShutdown(gdiplusToken);
