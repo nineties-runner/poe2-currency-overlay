@@ -33,7 +33,7 @@ struct AppConfig {
     std::string hotkey_add_icon = "none";
     std::string hotkey_freeze = "F10";
 
-    float match_threshold = 0.72f;
+    float match_threshold = 0.68f;
     float min_cell_stddev = 12.0f;
     int refresh_ms = 90;
     int idle_refresh_ms = 250;

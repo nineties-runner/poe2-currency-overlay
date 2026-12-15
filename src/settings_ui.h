@@ -19,34 +19,20 @@ public:
 
 private:
     static LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
-    void build_controls(const AppConfig& cfg);
-    AppConfig read_controls() const;
-    void update_opacity_label();
-    void draw_owner_button(const DRAWITEMSTRUCT* dis);
+    void paint(HDC hdc);
+    void on_lbutton_down(int x, int y);
+    void on_mouse_move(int x, int y);
+    void on_lbutton_up();
+    void on_key_down(WPARAM vk);
+
+    void update_slider_from_x(int slider_id, int x);
 
     HWND hwnd_ = nullptr;
-    HFONT font_ = nullptr;
-    HFONT font_title_ = nullptr;
-    HFONT font_sec_ = nullptr;
-    HBRUSH br_bg_ = nullptr;
-    HBRUSH br_edit_ = nullptr;
-    AppConfig initial_cfg_;
+    AppConfig cfg_;
     SettingsCallbacks cbs_;
 
-    HWND slider_opacity_ = nullptr;
-    HWND lbl_opacity_ = nullptr;
-    HWND chk_always_on_ = nullptr;
-    HWND chk_auto_grid_ = nullptr;
-    HWND chk_debug_ = nullptr;
-    HWND edit_threshold_ = nullptr;
-    HWND edit_prot_cols_ = nullptr;
-
-    HWND edit_hk_settings_ = nullptr;
-    HWND edit_hk_toggle_ = nullptr;
-    HWND edit_hk_debug_ = nullptr;
-    HWND edit_hk_calib_ = nullptr;
-    HWND edit_hk_add_icon_ = nullptr;
-    HWND edit_hk_freeze_ = nullptr;
-
-    HWND chk_cats_[15]{};
+    int active_tab_ = 0;         // 0 = GENERAL, 1 = HOTKEYS, 2 = CATEGORIES
+    int dragging_slider_ = 0;    // 0 = none, 1 = opacity, 2 = threshold
+    int capturing_hk_ = -1;      // -1 = none, 0..5 = hotkey row index
+    int hover_btn_ = -1;         // -1 = none, 0 = SAVE, 1 = CALIBRATE, 2 = CLOSE, 3 = X
 };

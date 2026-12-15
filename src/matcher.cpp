@@ -566,12 +566,12 @@ std::vector<CellMatch> TemplateMatcher::match_inventory(const uint8_t* bgra, int
                 continue;
             }
 
-            // Stage 1: Coarse 8x8 NCC across all templates -> top 16
+            // Stage 1: Coarse 8x8 NCC across all templates -> top 24
             coarse_cands.clear();
             for (size_t i = 0; i < templates_.size(); ++i) {
                 coarse_cands.push_back({i, compute_coarse_ncc(templates_[i], patch8)});
             }
-            size_t coarse_limit = std::min<size_t>(16, coarse_cands.size());
+            size_t coarse_limit = std::min<size_t>(24, coarse_cands.size());
             std::partial_sort(coarse_cands.begin(), coarse_cands.begin() + coarse_limit, coarse_cands.end(),
                               [](const Cand& a, const Cand& b) { return a.score > b.score; });
 
