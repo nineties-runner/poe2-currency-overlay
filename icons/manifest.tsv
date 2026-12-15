@@ -1,0 +1,583 @@
+Currency	wisdom	Scroll of Wisdom	icons/Currency/wisdom.png
+Currency	transmute	Orb of Transmutation	icons/Currency/transmute.png
+Currency	aug	Orb of Augmentation	icons/Currency/aug.png
+Currency	chance	Orb of Chance	icons/Currency/chance.png
+Currency	alch	Orb of Alchemy	icons/Currency/alch.png
+Currency	chaos	Chaos Orb	icons/Currency/chaos.png
+Currency	vaal	Vaal Orb	icons/Currency/vaal.png
+Currency	regal	Regal Orb	icons/Currency/regal.png
+Currency	exalted	Exalted Orb	icons/Currency/exalted.png
+Currency	divine	Divine Orb	icons/Currency/divine.png
+Currency	annul	Orb of Annulment	icons/Currency/annul.png
+Currency	artificers	Artificer's Orb	icons/Currency/artificers.png
+Currency	fracturing-orb	Fracturing Orb	icons/Currency/fracturing-orb.png
+Currency	mirror	Mirror of Kalandra	icons/Currency/mirror.png
+Currency	hinekoras-lock	Hinekora's Lock	icons/Currency/hinekoras-lock.png
+Currency	cryptic-key	Cryptic Key	icons/Currency/cryptic-key.png
+Currency	lesser-jewellers-orb	Lesser Jeweller's Orb	icons/Currency/lesser-jewellers-orb.png
+Currency	greater-jewellers-orb	Greater Jeweller's Orb	icons/Currency/greater-jewellers-orb.png
+Currency	perfect-jewellers-orb	Perfect Jeweller's Orb	icons/Currency/perfect-jewellers-orb.png
+Currency	scrap	Armourer's Scrap	icons/Currency/scrap.png
+Currency	whetstone	Blacksmith's Whetstone	icons/Currency/whetstone.png
+Currency	etcher	Arcanist's Etcher	icons/Currency/etcher.png
+Currency	bauble	Glassblower's Bauble	icons/Currency/bauble.png
+Currency	gcp	Gemcutter's Prism	icons/Currency/gcp.png
+Currency	transmutation-shard	Transmutation Shard	icons/Currency/transmutation-shard.png
+Currency	chance-shard	Chance Shard	icons/Currency/chance-shard.png
+Currency	regal-shard	Regal Shard	icons/Currency/regal-shard.png
+Currency	artificers-shard	Artificer's Shard	icons/Currency/artificers-shard.png
+Fragments	idol-of-estazunti	Idol of Estazunti	icons/Fragments/idol-of-estazunti.png
+Fragments	runic-splinter	Runic Splinter	icons/Fragments/runic-splinter.png
+Fragments	kulemaks-invitation	Kulemak's Invitation	icons/Fragments/kulemaks-invitation.png
+Fragments	breachlord-sac	Breachlord Sac	icons/Fragments/breachlord-sac.png
+Fragments	cowardly-fate	Cowardly Fate	icons/Fragments/cowardly-fate.png
+Fragments	deadly-fate	Deadly Fate	icons/Fragments/deadly-fate.png
+Fragments	victorious-fate	Victorious Fate	icons/Fragments/victorious-fate.png
+Fragments	ancient-crisis-fragment	Ancient Crisis Fragment	icons/Fragments/ancient-crisis-fragment.png
+Fragments	faded-crisis-fragment	Faded Crisis Fragment	icons/Fragments/faded-crisis-fragment.png
+Fragments	weathered-crisis-fragment	Weathered Crisis Fragment	icons/Fragments/weathered-crisis-fragment.png
+Fragments	primary-calamity-fragment	Primary Calamity Fragment	icons/Fragments/primary-calamity-fragment.png
+Fragments	secondary-calamity-fragment	Secondary Calamity Fragment	icons/Fragments/secondary-calamity-fragment.png
+Fragments	tertiary-calamity-fragment	Tertiary Calamity Fragment	icons/Fragments/tertiary-calamity-fragment.png
+Fragments	origin-spark	Origin Spark	icons/Fragments/origin-spark.png
+Fragments	origin-cradle	Origin Cradle	icons/Fragments/origin-cradle.png
+Fragments	origin-core	Origin Core	icons/Fragments/origin-core.png
+Fragments	seviras-first-signet	Sevira's First Signet	icons/Fragments/seviras-first-signet.png
+Fragments	seviras-second-signet	Sevira's Second Signet	icons/Fragments/seviras-second-signet.png
+Fragments	seviras-third-signet	Sevira's Third Signet	icons/Fragments/seviras-third-signet.png
+Fragments	twilight-reliquary-key	Twilight Reliquary Key	icons/Fragments/twilight-reliquary-key.png
+Fragments	xeshts-reliquary-key	Xesht's Reliquary Key	icons/Fragments/xeshts-reliquary-key.png
+Fragments	the-trialmasters-reliquary-key	The Trialmaster's Reliquary Key	icons/Fragments/the-trialmasters-reliquary-key.png
+Fragments	ritualistic-reliquary-key	Ritualistic Reliquary Key	icons/Fragments/ritualistic-reliquary-key.png
+Fragments	tangmazus-reliquary-key	Tangmazu's Reliquary Key	icons/Fragments/tangmazus-reliquary-key.png
+Fragments	olroths-reliquary-key	Olroth's Reliquary Key	icons/Fragments/olroths-reliquary-key.png
+Fragments	the-arbiters-reliquary-key	The Arbiter's Reliquary Key	icons/Fragments/the-arbiters-reliquary-key.png
+Fragments	against-the-darkness	Zarokh's Reliquary Key: Against the Darkness	icons/Fragments/against-the-darkness.png
+Fragments	sandstorm-visage	Zarokh's Reliquary Key: Sandstorm Visage	icons/Fragments/sandstorm-visage.png
+Fragments	blessed-bonds	Zarokh's Reliquary Key: Blessed Bonds	icons/Fragments/blessed-bonds.png
+Fragments	sekhemas-resolve	Zarokh's Reliquary Key: Sekhema's Resolve	icons/Fragments/sekhemas-resolve.png
+Fragments	temporalis	Zarokh's Reliquary Key: Temporalis	icons/Fragments/temporalis.png
+Fragments	azmeri-reliquary-key	Azmeri Reliquary Key	icons/Fragments/azmeri-reliquary-key.png
+Forgemarks	crimson-iron	Crimson Iron	icons/Forgemarks/crimson-iron.png
+Forgemarks	sanguine-iron	Sanguine Iron	icons/Forgemarks/sanguine-iron.png
+Forgemarks	sovereign-iron	Sovereign Iron	icons/Forgemarks/sovereign-iron.png
+Forgemarks	crimson-copper	Crimson Copper	icons/Forgemarks/crimson-copper.png
+Forgemarks	scarlet-hide	Scarlet Hide	icons/Forgemarks/scarlet-hide.png
+Forgemarks	incurable-hide	Incurable Hide	icons/Forgemarks/incurable-hide.png
+Forgemarks	undying-hide	Undying Hide	icons/Forgemarks/undying-hide.png
+Forgemarks	crimson-leather	Crimson Leather	icons/Forgemarks/crimson-leather.png
+Forgemarks	vermilion-gold	Vermilion Gold	icons/Forgemarks/vermilion-gold.png
+Forgemarks	auric-gold	Auric Gold	icons/Forgemarks/auric-gold.png
+Forgemarks	eternal-gold	Eternal Gold	icons/Forgemarks/eternal-gold.png
+Forgemarks	crimson-silver	Crimson Silver	icons/Forgemarks/crimson-silver.png
+Forgemarks	raw-bloodstone	Raw Bloodstone	icons/Forgemarks/raw-bloodstone.png
+Forgemarks	bloodvial-of-komaki	Bloodvial of Komaki	icons/Forgemarks/bloodvial-of-komaki.png
+Forgemarks	bloodvial-of-eldra	Bloodvial of Eldra	icons/Forgemarks/bloodvial-of-eldra.png
+Forgemarks	bloodvial-of-rithva	Bloodvial of Rithva	icons/Forgemarks/bloodvial-of-rithva.png
+Forgemarks	bloodvial-of-sevira	Bloodvial of Sevira	icons/Forgemarks/bloodvial-of-sevira.png
+Forgemarks	bloodstone-of-sevira	Bloodstone of Sevira	icons/Forgemarks/bloodstone-of-sevira.png
+Verisium	verisium	Verisium	icons/Verisium/verisium.png
+Verisium	exceptional-verisium	Exceptional Verisium	icons/Verisium/exceptional-verisium.png
+Verisium	medveds-crest-of-the-circle	Medved's Crest of the Circle	icons/Verisium/medveds-crest-of-the-circle.png
+Verisium	voranas-crest-of-the-scythe	Vorana's Crest of the Scythe	icons/Verisium/voranas-crest-of-the-scythe.png
+Verisium	uhtreds-crest-of-the-chalice	Uhtred's Crest of the Chalice	icons/Verisium/uhtreds-crest-of-the-chalice.png
+Verisium	olroths-crest-of-the-sun	Olroth's Crest of the Sun	icons/Verisium/olroths-crest-of-the-sun.png
+Verisium	runic-alloy	Runic Alloy	icons/Verisium/runic-alloy.png
+Verisium	adaptive-alloy	Adaptive Alloy	icons/Verisium/adaptive-alloy.png
+Verisium	protective-alloy	Protective Alloy	icons/Verisium/protective-alloy.png
+Verisium	expansive-alloy	Expansive Alloy	icons/Verisium/expansive-alloy.png
+Verisium	swift-alloy	Swift Alloy	icons/Verisium/swift-alloy.png
+Verisium	cyclonic-alloy	Cyclonic Alloy	icons/Verisium/cyclonic-alloy.png
+Verisium	prismatic-alloy	Prismatic Alloy	icons/Verisium/prismatic-alloy.png
+Verisium	mystic-alloy	Mystic Alloy	icons/Verisium/mystic-alloy.png
+Verisium	sovereign-alloy	Sovereign Alloy	icons/Verisium/sovereign-alloy.png
+Verisium	celestial-alloy	Celestial Alloy	icons/Verisium/celestial-alloy.png
+Verisium	transcendent-alloy	Transcendent Alloy	icons/Verisium/transcendent-alloy.png
+Verisium	the-runebinders-alloy	The Runebinder's Alloy	icons/Verisium/the-runebinders-alloy.png
+Verisium	the-runefathers-alloy	The Runefather's Alloy	icons/Verisium/the-runefathers-alloy.png
+Verisium	venerable-starlit-ore	Venerable Starlit Ore	icons/Verisium/venerable-starlit-ore.png
+Verisium	revered-starlit-ore	Revered Starlit Ore	icons/Verisium/revered-starlit-ore.png
+Verisium	veridical-starlit-ore	Veridical Starlit Ore	icons/Verisium/veridical-starlit-ore.png
+Verisium	warding-starlit-ore	Warding Starlit Ore	icons/Verisium/warding-starlit-ore.png
+Verisium	starlit-ore	Starlit Ore	icons/Verisium/starlit-ore.png
+Verisium	liquid-verisium	Liquid Verisium	icons/Verisium/liquid-verisium.png
+Runes	lesser-desert-rune	Lesser Desert Rune	icons/Runes/lesser-desert-rune.png
+Runes	lesser-glacial-rune	Lesser Glacial Rune	icons/Runes/lesser-glacial-rune.png
+Runes	lesser-storm-rune	Lesser Storm Rune	icons/Runes/lesser-storm-rune.png
+Runes	lesser-iron-rune	Lesser Iron Rune	icons/Runes/lesser-iron-rune.png
+Runes	lesser-body-rune	Lesser Body Rune	icons/Runes/lesser-body-rune.png
+Runes	lesser-mind-rune	Lesser Mind Rune	icons/Runes/lesser-mind-rune.png
+Runes	lesser-rebirth-rune	Lesser Rebirth Rune	icons/Runes/lesser-rebirth-rune.png
+Runes	lesser-inspiration-rune	Lesser Inspiration Rune	icons/Runes/lesser-inspiration-rune.png
+Runes	lesser-stone-rune	Lesser Stone Rune	icons/Runes/lesser-stone-rune.png
+Runes	lesser-vision-rune	Lesser Vision Rune	icons/Runes/lesser-vision-rune.png
+Runes	lesser-robust-rune	Lesser Robust Rune	icons/Runes/lesser-robust-rune.png
+Runes	lesser-adept-rune	Lesser Adept Rune	icons/Runes/lesser-adept-rune.png
+Runes	lesser-resolve-rune	Lesser Resolve Rune	icons/Runes/lesser-resolve-rune.png
+Runes	lesser-ward-rune	Lesser Ward Rune	icons/Runes/lesser-ward-rune.png
+Runes	lesser-charging-rune	Lesser Charging Rune	icons/Runes/lesser-charging-rune.png
+Runes	desert-rune	Desert Rune	icons/Runes/desert-rune.png
+Runes	glacial-rune	Glacial Rune	icons/Runes/glacial-rune.png
+Runes	storm-rune	Storm Rune	icons/Runes/storm-rune.png
+Runes	iron-rune	Iron Rune	icons/Runes/iron-rune.png
+Runes	body-rune	Body Rune	icons/Runes/body-rune.png
+Runes	mind-rune	Mind Rune	icons/Runes/mind-rune.png
+Runes	rebirth-rune	Rebirth Rune	icons/Runes/rebirth-rune.png
+Runes	inspiration-rune	Inspiration Rune	icons/Runes/inspiration-rune.png
+Runes	stone-rune	Stone Rune	icons/Runes/stone-rune.png
+Runes	vision-rune	Vision Rune	icons/Runes/vision-rune.png
+Runes	robust-rune	Robust Rune	icons/Runes/robust-rune.png
+Runes	adept-rune	Adept Rune	icons/Runes/adept-rune.png
+Runes	resolve-rune	Resolve Rune	icons/Runes/resolve-rune.png
+Runes	ward-rune	Ward Rune	icons/Runes/ward-rune.png
+Runes	charging-rune	Charging Rune	icons/Runes/charging-rune.png
+Runes	greater-desert-rune	Greater Desert Rune	icons/Runes/greater-desert-rune.png
+Runes	greater-glacial-rune	Greater Glacial Rune	icons/Runes/greater-glacial-rune.png
+Runes	greater-storm-rune	Greater Storm Rune	icons/Runes/greater-storm-rune.png
+Runes	greater-iron-rune	Greater Iron Rune	icons/Runes/greater-iron-rune.png
+Runes	greater-body-rune	Greater Body Rune	icons/Runes/greater-body-rune.png
+Runes	greater-mind-rune	Greater Mind Rune	icons/Runes/greater-mind-rune.png
+Runes	greater-rebirth-rune	Greater Rebirth Rune	icons/Runes/greater-rebirth-rune.png
+Runes	greater-inspiration-rune	Greater Inspiration Rune	icons/Runes/greater-inspiration-rune.png
+Runes	greater-stone-rune	Greater Stone Rune	icons/Runes/greater-stone-rune.png
+Runes	greater-vision-rune	Greater Vision Rune	icons/Runes/greater-vision-rune.png
+Runes	greater-robust-rune	Greater Robust Rune	icons/Runes/greater-robust-rune.png
+Runes	greater-adept-rune	Greater Adept Rune	icons/Runes/greater-adept-rune.png
+Runes	greater-resolve-rune	Greater Resolve Rune	icons/Runes/greater-resolve-rune.png
+Runes	greater-ward-rune	Greater Ward Rune	icons/Runes/greater-ward-rune.png
+Runes	greater-charging-rune	Greater Charging Rune	icons/Runes/greater-charging-rune.png
+Runes	perfect-desert-rune	Perfect Desert Rune	icons/Runes/perfect-desert-rune.png
+Runes	perfect-glacial-rune	Perfect Glacial Rune	icons/Runes/perfect-glacial-rune.png
+Runes	perfect-storm-rune	Perfect Storm Rune	icons/Runes/perfect-storm-rune.png
+Runes	perfect-iron-rune	Perfect Iron Rune	icons/Runes/perfect-iron-rune.png
+Runes	perfect-body-rune	Perfect Body Rune	icons/Runes/perfect-body-rune.png
+Runes	perfect-mind-rune	Perfect Mind Rune	icons/Runes/perfect-mind-rune.png
+Runes	perfect-rebirth-rune	Perfect Rebirth Rune	icons/Runes/perfect-rebirth-rune.png
+Runes	perfect-inspiration-rune	Perfect Inspiration Rune	icons/Runes/perfect-inspiration-rune.png
+Runes	perfect-stone-rune	Perfect Stone Rune	icons/Runes/perfect-stone-rune.png
+Runes	perfect-vision-rune	Perfect Vision Rune	icons/Runes/perfect-vision-rune.png
+Runes	perfect-robust-rune	Perfect Robust Rune	icons/Runes/perfect-robust-rune.png
+Runes	perfect-adept-rune	Perfect Adept Rune	icons/Runes/perfect-adept-rune.png
+Runes	perfect-resolve-rune	Perfect Resolve Rune	icons/Runes/perfect-resolve-rune.png
+Runes	perfect-ward-rune	Perfect Ward Rune	icons/Runes/perfect-ward-rune.png
+Runes	perfect-charging-rune	Perfect Charging Rune	icons/Runes/perfect-charging-rune.png
+Runes	greater-rune-of-leadership	Greater Rune of Leadership	icons/Runes/greater-rune-of-leadership.png
+Runes	greater-rune-of-tithing	Greater Rune of Tithing	icons/Runes/greater-rune-of-tithing.png
+Runes	greater-rune-of-alacrity	Greater Rune of Alacrity	icons/Runes/greater-rune-of-alacrity.png
+Runes	greater-rune-of-nobility	Greater Rune of Nobility	icons/Runes/greater-rune-of-nobility.png
+Runes	hedgewitch-assandras-rune-of-wisdom	Hedgewitch Assandra's Rune of Wisdom	icons/Runes/hedgewitch-assandras-rune-of-wisdom.png
+Runes	saqawals-rune-of-the-sky	Saqawal's Rune of the Sky	icons/Runes/saqawals-rune-of-the-sky.png
+Runes	fenumus-rune-of-agony	Fenumus' Rune of Agony	icons/Runes/fenumus-rune-of-agony.png
+Runes	farruls-rune-of-grace	Farrul's Rune of Grace	icons/Runes/farruls-rune-of-grace.png
+Runes	farruls-rune-of-the-chase	Farrul's Rune of the Chase	icons/Runes/farruls-rune-of-the-chase.png
+Runes	craiceanns-rune-of-warding	Craiceann's Rune of Warding	icons/Runes/craiceanns-rune-of-warding.png
+Runes	saqawals-rune-of-memory	Saqawal's Rune of Memory	icons/Runes/saqawals-rune-of-memory.png
+Runes	saqawals-rune-of-erosion	Saqawal's Rune of Erosion	icons/Runes/saqawals-rune-of-erosion.png
+Runes	farruls-rune-of-the-hunt	Farrul's Rune of the Hunt	icons/Runes/farruls-rune-of-the-hunt.png
+Runes	craiceanns-rune-of-recovery	Craiceann's Rune of Recovery	icons/Runes/craiceanns-rune-of-recovery.png
+Runes	courtesan-mannans-rune-of-cruelty	Courtesan Mannan's Rune of Cruelty	icons/Runes/courtesan-mannans-rune-of-cruelty.png
+Runes	thane-grannells-rune-of-mastery	Thane Grannell's Rune of Mastery	icons/Runes/thane-grannells-rune-of-mastery.png
+Runes	fenumus-rune-of-spinning	Fenumus' Rune of Spinning	icons/Runes/fenumus-rune-of-spinning.png
+Runes	countess-seskes-rune-of-archery	Countess Seske's Rune of Archery	icons/Runes/countess-seskes-rune-of-archery.png
+Runes	thane-girts-rune-of-wildness	Thane Girt's Rune of Wildness	icons/Runes/thane-girts-rune-of-wildness.png
+Runes	fenumus-rune-of-draining	Fenumus' Rune of Draining	icons/Runes/fenumus-rune-of-draining.png
+Runes	thane-myrks-rune-of-summer	Thane Myrk's Rune of Summer	icons/Runes/thane-myrks-rune-of-summer.png
+Runes	lady-hestras-rune-of-winter	Lady Hestra's Rune of Winter	icons/Runes/lady-hestras-rune-of-winter.png
+Runes	thane-lelds-rune-of-spring	Thane Leld's Rune of Spring	icons/Runes/thane-lelds-rune-of-spring.png
+Runes	the-greatwolfs-rune-of-claws	The Greatwolf's Rune of Claws	icons/Runes/the-greatwolfs-rune-of-claws.png
+Runes	the-greatwolfs-rune-of-willpower	The Greatwolf's Rune of Willpower	icons/Runes/the-greatwolfs-rune-of-willpower.png
+Runes	rune-of-vitality	Rune of Vitality	icons/Runes/rune-of-vitality.png
+Runes	rune-of-the-hunt	Rune of the Hunt	icons/Runes/rune-of-the-hunt.png
+Runes	rune-of-acrobatics	Rune of Liberation	icons/Runes/rune-of-acrobatics.png
+Runes	rune-of-culmination	Rune of Culmination	icons/Runes/rune-of-culmination.png
+Runes	rune-of-renown	Rune of Renown	icons/Runes/rune-of-renown.png
+Runes	rune-of-accumulation	Rune of Accumulation	icons/Runes/rune-of-accumulation.png
+Runes	rune-of-foundations	Rune of Foundations	icons/Runes/rune-of-foundations.png
+Runes	rune-of-the-prism	Rune of the Prism	icons/Runes/rune-of-the-prism.png
+Runes	rune-of-the-blossom	Rune of the Blossom	icons/Runes/rune-of-the-blossom.png
+Runes	rune-of-consistency	Rune of Consistency	icons/Runes/rune-of-consistency.png
+Runes	rune-of-reach	Rune of Reach	icons/Runes/rune-of-reach.png
+Runes	rune-of-vital-flame	Rune of Vital Flame	icons/Runes/rune-of-vital-flame.png
+Runes	rune-of-confrontation	Rune of Confrontation	icons/Runes/rune-of-confrontation.png
+Runes	ancient-rune-of-extraction	Ancient Rune of Extraction	icons/Runes/ancient-rune-of-extraction.png
+Runes	ancient-rune-of-blades	Ancient Rune of Blades	icons/Runes/ancient-rune-of-blades.png
+Runes	ancient-rune-of-mechanism	Ancient Rune of Mechanism	icons/Runes/ancient-rune-of-mechanism.png
+Runes	masterwork-rune	Masterwork Rune	icons/Runes/masterwork-rune.png
+Runes	passion-of-aldur	Passion of Aldur	icons/Runes/passion-of-aldur.png
+Runes	breath-of-aldur	Breath of Aldur	icons/Runes/breath-of-aldur.png
+Runes	ire-of-aldur	Ire of Aldur	icons/Runes/ire-of-aldur.png
+Runes	betrayal-of-aldur	Betrayal of Aldur	icons/Runes/betrayal-of-aldur.png
+Runes	serles-triumph	Serle's Triumph	icons/Runes/serles-triumph.png
+Runes	cadigans-epiphany	Cadigan's Epiphany	icons/Runes/cadigans-epiphany.png
+Runes	astrids-creativity	Astrid's Creativity	icons/Runes/astrids-creativity.png
+Runes	uhtreds-sidereus	Uhtred's Sidereus	icons/Runes/uhtreds-sidereus.png
+Runes	kolrs-hunt	Kolr's Hunt	icons/Runes/kolrs-hunt.png
+Runes	voranas-carnage	Vorana's Carnage	icons/Runes/voranas-carnage.png
+Runes	thruds-might	Thrud's Might	icons/Runes/thruds-might.png
+Runes	medveds-tending	Medved's Tending	icons/Runes/medveds-tending.png
+Runes	katlas-gloom	Katla's Gloom	icons/Runes/katlas-gloom.png
+Runes	aldurs-legacy	Aldur's Legacy	icons/Runes/aldurs-legacy.png
+Runes	warding-rune-of-reinforcement	Warding Rune of Reinforcement	icons/Runes/warding-rune-of-reinforcement.png
+Runes	warding-rune-of-protection	Warding Rune of Protection	icons/Runes/warding-rune-of-protection.png
+Runes	warding-rune-of-disintegration	Warding Rune of Disintegration	icons/Runes/warding-rune-of-disintegration.png
+Runes	warding-rune-of-desperation	Warding Rune of Desperation	icons/Runes/warding-rune-of-desperation.png
+Runes	warding-rune-of-symbiosis	Warding Rune of Symbiosis	icons/Runes/warding-rune-of-symbiosis.png
+Runes	warding-rune-of-courage	Warding Rune of Courage	icons/Runes/warding-rune-of-courage.png
+Runes	warding-rune-of-stability	Warding Rune of Stability	icons/Runes/warding-rune-of-stability.png
+Runes	warding-rune-of-glancing	Warding Rune of Glancing	icons/Runes/warding-rune-of-glancing.png
+Runes	warding-rune-of-heart	Warding Rune of Heart	icons/Runes/warding-rune-of-heart.png
+Runes	warding-rune-of-nourishment	Warding Rune of Nourishment	icons/Runes/warding-rune-of-nourishment.png
+Runes	warding-rune-of-annihilation	Warding Rune of Annihilation	icons/Runes/warding-rune-of-annihilation.png
+Runes	warding-rune-of-armature	Warding Rune of Armature	icons/Runes/warding-rune-of-armature.png
+Runes	warding-rune-of-obsession	Warding Rune of Obsession	icons/Runes/warding-rune-of-obsession.png
+Runes	warding-rune-of-equinox	Warding Rune of Equinox	icons/Runes/warding-rune-of-equinox.png
+Runes	warding-rune-of-salvaging	Warding Rune of Salvaging	icons/Runes/warding-rune-of-salvaging.png
+Runes	warding-rune-of-bodyguards	Warding Rune of Bodyguards	icons/Runes/warding-rune-of-bodyguards.png
+Runes	warding-rune-of-hollowing	Warding Rune of Hollowing	icons/Runes/warding-rune-of-hollowing.png
+Runes	ancient-rune-of-shattering	Ancient Rune of Shattering	icons/Runes/ancient-rune-of-shattering.png
+Runes	ancient-rune-of-prowess	Ancient Rune of Prowess	icons/Runes/ancient-rune-of-prowess.png
+Runes	ancient-rune-of-control	Ancient Rune of Control	icons/Runes/ancient-rune-of-control.png
+Runes	ancient-rune-of-discovery	Ancient Rune of Discovery	icons/Runes/ancient-rune-of-discovery.png
+Runes	ancient-rune-of-decay	Ancient Rune of Decay	icons/Runes/ancient-rune-of-decay.png
+Runes	ancient-rune-of-witchcraft	Ancient Rune of Witchcraft	icons/Runes/ancient-rune-of-witchcraft.png
+Runes	ancient-rune-of-the-horde	Ancient Rune of the Horde	icons/Runes/ancient-rune-of-the-horde.png
+Runes	ancient-rune-of-animosity	Ancient Rune of Animosity	icons/Runes/ancient-rune-of-animosity.png
+Runes	ancient-rune-of-detonation	Ancient Rune of Detonation	icons/Runes/ancient-rune-of-detonation.png
+Runes	ancient-rune-of-retaliation	Ancient Rune of Retaliation	icons/Runes/ancient-rune-of-retaliation.png
+Expedition	expedition-logbook	Expedition Logbook	icons/Expedition/expedition-logbook.png
+Expedition	aldurs-saga	Aldur's Saga	icons/Expedition/aldurs-saga.png
+Expedition	medveds-saga	Medved's Saga	icons/Expedition/medveds-saga.png
+Expedition	voranas-saga	Vorana's Saga	icons/Expedition/voranas-saga.png
+Expedition	uhtreds-saga	Uhtred's Saga	icons/Expedition/uhtreds-saga.png
+Expedition	olroths-saga	Olroth's Saga	icons/Expedition/olroths-saga.png
+Expedition	blazing-flux	Blazing Flux	icons/Expedition/blazing-flux.png
+Expedition	chilling-flux	Chilling Flux	icons/Expedition/chilling-flux.png
+Expedition	crackling-flux	Crackling Flux	icons/Expedition/crackling-flux.png
+Expedition	void-flux	Void Flux	icons/Expedition/void-flux.png
+Expedition	thaumaturgic-flux-8	Thaumaturgic Flux (Level 8)	icons/Expedition/thaumaturgic-flux-8.png
+Expedition	perfect-flux	Perfect Flux	icons/Expedition/perfect-flux.png
+Expedition	emergent-vigour	Emergent Vigour	icons/Expedition/emergent-vigour.png
+Expedition	emergent-possibility	Emergent Possibility	icons/Expedition/emergent-possibility.png
+Expedition	emergent-protection	Emergent Protection	icons/Expedition/emergent-protection.png
+Expedition	emergent-instinct	Emergent Instinct	icons/Expedition/emergent-instinct.png
+Expedition	carved-cunning	Carved Cunning	icons/Expedition/carved-cunning.png
+Expedition	carved-majesty	Carved Majesty	icons/Expedition/carved-majesty.png
+Expedition	carved-mischief	Carved Mischief	icons/Expedition/carved-mischief.png
+Expedition	carved-tenacity	Carved Tenacity	icons/Expedition/carved-tenacity.png
+Vaal	architects-orb	Architect's Orb	icons/Vaal/architects-orb.png
+Vaal	crystallised-corruption	Crystallised Corruption	icons/Vaal/crystallised-corruption.png
+Vaal	core-destabiliser	Core Destabiliser	icons/Vaal/core-destabiliser.png
+Vaal	ancient-infuser	Ancient Infuser	icons/Vaal/ancient-infuser.png
+Vaal	vaal-cultivation-orb	Vaal Cultivation Orb	icons/Vaal/vaal-cultivation-orb.png
+Vaal	yaomacs-orb-of-sacrifice	Yaomac's Orb of Sacrifice	icons/Vaal/yaomacs-orb-of-sacrifice.png
+Vaal	kopecs-orb-of-sacrifice	Kopec's Orb of Sacrifice	icons/Vaal/kopecs-orb-of-sacrifice.png
+Vaal	kamasas-orb-of-sacrifice	Kamasa's Orb of Sacrifice	icons/Vaal/kamasas-orb-of-sacrifice.png
+Vaal	yuguls-orb-of-sacrifice	Yugul's Orb of Sacrifice	icons/Vaal/yuguls-orb-of-sacrifice.png
+Vaal	vaal-armourers-infuser	Vaal Armourer's Infuser	icons/Vaal/vaal-armourers-infuser.png
+Vaal	vaal-blacksmiths-infuser	Vaal Blacksmith's Infuser	icons/Vaal/vaal-blacksmiths-infuser.png
+Vaal	vaal-arcanists-infuser	Vaal Arcanist's Infuser	icons/Vaal/vaal-arcanists-infuser.png
+Vaal	vaal-catalysing-infuser	Vaal Catalysing Infuser	icons/Vaal/vaal-catalysing-infuser.png
+Vaal	orb-of-extraction	Orb of Extraction	icons/Vaal/orb-of-extraction.png
+Vaal	vaal-siphoner	Vaal Siphoner	icons/Vaal/vaal-siphoner.png
+Vaal	guatelitzis-thesis	Guatelitzi's Thesis	icons/Vaal/guatelitzis-thesis.png
+Vaal	citaqualotls-thesis	Citaqualotl's Thesis	icons/Vaal/citaqualotls-thesis.png
+Vaal	jiquanis-thesis	Jiquani's Thesis	icons/Vaal/jiquanis-thesis.png
+Vaal	quipolatls-thesis	Quipolatl's Thesis	icons/Vaal/quipolatls-thesis.png
+Vaal	soul-core-of-tacati	Soul Core of Tacati	icons/Vaal/soul-core-of-tacati.png
+Vaal	soul-core-of-opiloti	Soul Core of Opiloti	icons/Vaal/soul-core-of-opiloti.png
+Vaal	soul-core-of-jiquani	Soul Core of Jiquani	icons/Vaal/soul-core-of-jiquani.png
+Vaal	soul-core-of-zalatl	Soul Core of Zalatl	icons/Vaal/soul-core-of-zalatl.png
+Vaal	soul-core-of-citaqualotl	Soul Core of Citaqualotl	icons/Vaal/soul-core-of-citaqualotl.png
+Vaal	soul-core-of-puhuarte	Soul Core of Puhuarte	icons/Vaal/soul-core-of-puhuarte.png
+Vaal	soul-core-of-tzamoto	Soul Core of Tzamoto	icons/Vaal/soul-core-of-tzamoto.png
+Vaal	soul-core-of-xopec	Soul Core of Xopec	icons/Vaal/soul-core-of-xopec.png
+Vaal	soul-core-of-azcapa	Soul Core of Azcapa	icons/Vaal/soul-core-of-azcapa.png
+Vaal	soul-core-of-topotante	Soul Core of Topotante	icons/Vaal/soul-core-of-topotante.png
+Vaal	soul-core-of-quipolatl	Soul Core of Quipolatl	icons/Vaal/soul-core-of-quipolatl.png
+Vaal	soul-core-of-ticaba	Soul Core of Ticaba	icons/Vaal/soul-core-of-ticaba.png
+Vaal	soul-core-of-atmohua	Soul Core of Atmohua	icons/Vaal/soul-core-of-atmohua.png
+Vaal	soul-core-of-cholotl	Soul Core of Cholotl	icons/Vaal/soul-core-of-cholotl.png
+Vaal	soul-core-of-zantipi	Soul Core of Zantipi	icons/Vaal/soul-core-of-zantipi.png
+Vaal	hayoxis-soul-core-of-heatproofing	Hayoxi's Soul Core of Heatproofing	icons/Vaal/hayoxis-soul-core-of-heatproofing.png
+Vaal	zalatls-soul-core-of-insulation	Zalatl's Soul Core of Insulation	icons/Vaal/zalatls-soul-core-of-insulation.png
+Vaal	topotantes-soul-core-of-dampening	Topotante's Soul Core of Dampening	icons/Vaal/topotantes-soul-core-of-dampening.png
+Vaal	atmohuas-soul-core-of-retreat	Atmohua's Soul Core of Retreat	icons/Vaal/atmohuas-soul-core-of-retreat.png
+Vaal	quipolatls-soul-core-of-flow	Quipolatl's Soul Core of Flow	icons/Vaal/quipolatls-soul-core-of-flow.png
+Vaal	tzamotos-soul-core-of-ferocity	Tzamoto's Soul Core of Ferocity	icons/Vaal/tzamotos-soul-core-of-ferocity.png
+Vaal	uromotis-soul-core-of-attenuation	Uromoti's Soul Core of Attenuation	icons/Vaal/uromotis-soul-core-of-attenuation.png
+Vaal	opilotis-soul-core-of-assault	Opiloti's Soul Core of Assault	icons/Vaal/opilotis-soul-core-of-assault.png
+Vaal	guatelitzis-soul-core-of-endurance	Guatelitzi's Soul Core of Endurance	icons/Vaal/guatelitzis-soul-core-of-endurance.png
+Vaal	xopecs-soul-core-of-power	Xopec's Soul Core of Power	icons/Vaal/xopecs-soul-core-of-power.png
+Vaal	estazuntis-soul-core-of-convalescence	Estazunti's Soul Core of Convalescence	icons/Vaal/estazuntis-soul-core-of-convalescence.png
+Vaal	tacatis-soul-core-of-affliction	Tacati's Soul Core of Affliction	icons/Vaal/tacatis-soul-core-of-affliction.png
+Vaal	cholotls-soul-core-of-war	Cholotl's Soul Core of War	icons/Vaal/cholotls-soul-core-of-war.png
+Vaal	citaqualotls-soul-core-of-foulness	Citaqualotl's Soul Core of Foulness	icons/Vaal/citaqualotls-soul-core-of-foulness.png
+Vaal	xipocados-soul-core-of-dominion	Xipocado's Soul Core of Dominion	icons/Vaal/xipocados-soul-core-of-dominion.png
+Vaal	jiquanis-soul-core-of-automation	Jiquani's Soul Core of Automation	icons/Vaal/jiquanis-soul-core-of-automation.png
+Vaal	jiquanis-soul-core-of-malediction	Jiquani's Soul Core of Malediction	icons/Vaal/jiquanis-soul-core-of-malediction.png
+Vaal	jiquanis-soul-core-of-targeting	Jiquani's Soul Core of Targeting	icons/Vaal/jiquanis-soul-core-of-targeting.png
+Vaal	jiquanis-soul-core-of-rallying	Jiquani's Soul Core of Rallying	icons/Vaal/jiquanis-soul-core-of-rallying.png
+Vaal	jiquanis-soul-core-of-radiance	Jiquani's Soul Core of Radiance	icons/Vaal/jiquanis-soul-core-of-radiance.png
+Vaal	jiquanis-soul-core-of-severing	Jiquani's Soul Core of Severing	icons/Vaal/jiquanis-soul-core-of-severing.png
+Vaal	jiquanis-soul-core-of-rippling	Jiquani's Soul Core of Rippling	icons/Vaal/jiquanis-soul-core-of-rippling.png
+Vaal	jiquanis-soul-core-of-quaking	Jiquani's Soul Core of Quaking	icons/Vaal/jiquanis-soul-core-of-quaking.png
+Vaal	jiquanis-soul-core-of-munitions	Jiquani's Soul Core of Munitions	icons/Vaal/jiquanis-soul-core-of-munitions.png
+Vaal	jiquanis-soul-core-of-snares	Jiquani's Soul Core of Snares	icons/Vaal/jiquanis-soul-core-of-snares.png
+Vaal	jiquanis-soul-core-of-abundance	Jiquani's Soul Core of Abundance	icons/Vaal/jiquanis-soul-core-of-abundance.png
+Vaal	jiquanis-soul-core-of-squalls	Jiquani's Soul Core of Squalls	icons/Vaal/jiquanis-soul-core-of-squalls.png
+Vaal	jiquanis-soul-core-of-thundering	Jiquani's Soul Core of Thundering	icons/Vaal/jiquanis-soul-core-of-thundering.png
+Vaal	atziris-soul-core-of-devotion	Atziri's Soul Core of Devotion	icons/Vaal/atziris-soul-core-of-devotion.png
+Vaal	atziris-soul-core-of-vitality	Atziri's Soul Core of Vitality	icons/Vaal/atziris-soul-core-of-vitality.png
+Vaal	atziris-soul-core-of-alacrity	Atziri's Soul Core of Alacrity	icons/Vaal/atziris-soul-core-of-alacrity.png
+Vaal	atziris-soul-core-of-inoculation	Atziri's Soul Core of Inoculation	icons/Vaal/atziris-soul-core-of-inoculation.png
+Delirium	simulacrum-splinter	Simulacrum Splinter	icons/Delirium/simulacrum-splinter.png
+Delirium	simulacrum	Simulacrum	icons/Delirium/simulacrum.png
+Delirium	diluted-liquid-ire	Diluted Liquid Ire	icons/Delirium/diluted-liquid-ire.png
+Delirium	diluted-liquid-guilt	Diluted Liquid Guilt	icons/Delirium/diluted-liquid-guilt.png
+Delirium	diluted-liquid-greed	Diluted Liquid Greed	icons/Delirium/diluted-liquid-greed.png
+Delirium	liquid-paranoia	Liquid Paranoia	icons/Delirium/liquid-paranoia.png
+Delirium	liquid-envy	Liquid Envy	icons/Delirium/liquid-envy.png
+Delirium	liquid-disgust	Liquid Disgust	icons/Delirium/liquid-disgust.png
+Delirium	liquid-despair	Liquid Despair	icons/Delirium/liquid-despair.png
+Delirium	concentrated-liquid-fear	Concentrated Liquid Fear	icons/Delirium/concentrated-liquid-fear.png
+Delirium	concentrated-liquid-suffering	Concentrated Liquid Suffering	icons/Delirium/concentrated-liquid-suffering.png
+Delirium	concentrated-liquid-isolation	Concentrated Liquid Isolation	icons/Delirium/concentrated-liquid-isolation.png
+Delirium	potent-liquid-melancholy	Potent Liquid Melancholy	icons/Delirium/potent-liquid-melancholy.png
+Delirium	potent-liquid-ferocity	Potent Liquid Ferocity	icons/Delirium/potent-liquid-ferocity.png
+Delirium	potent-liquid-contempt	Potent Liquid Contempt	icons/Delirium/potent-liquid-contempt.png
+Delirium	ancient-potent-liquid-melancholy	Ancient Potent Liquid Melancholy	icons/Delirium/ancient-potent-liquid-melancholy.png
+Delirium	ancient-potent-liquid-ferocity	Ancient Potent Liquid Ferocity	icons/Delirium/ancient-potent-liquid-ferocity.png
+Delirium	ancient-potent-liquid-contempt	Ancient Potent Liquid Contempt	icons/Delirium/ancient-potent-liquid-contempt.png
+Delirium	ancient-diluted-liquid-ire	Ancient Diluted Liquid Ire	icons/Delirium/ancient-diluted-liquid-ire.png
+Delirium	ancient-diluted-liquid-guilt	Ancient Diluted Liquid Guilt	icons/Delirium/ancient-diluted-liquid-guilt.png
+Delirium	ancient-diluted-liquid-greed	Ancient Diluted Liquid Greed	icons/Delirium/ancient-diluted-liquid-greed.png
+Delirium	ancient-liquid-paranoia	Ancient Liquid Paranoia	icons/Delirium/ancient-liquid-paranoia.png
+Delirium	ancient-liquid-envy	Ancient Liquid Envy	icons/Delirium/ancient-liquid-envy.png
+Delirium	ancient-liquid-disgust	Ancient Liquid Disgust	icons/Delirium/ancient-liquid-disgust.png
+Delirium	ancient-liquid-despair	Ancient Liquid Despair	icons/Delirium/ancient-liquid-despair.png
+Delirium	ancient-concentrated-liquid-fear	Ancient Concentrated Liquid Fear	icons/Delirium/ancient-concentrated-liquid-fear.png
+Delirium	ancient-concentrated-liquid-suffering	Ancient Concentrated Liquid Suffering	icons/Delirium/ancient-concentrated-liquid-suffering.png
+Delirium	ancient-concentrated-liquid-isolation	Ancient Concentrated Liquid Isolation	icons/Delirium/ancient-concentrated-liquid-isolation.png
+Breach	breach-splinter	Breach Splinter	icons/Breach/breach-splinter.png
+Breach	breachstone	Breachstone	icons/Breach/breachstone.png
+Breach	lavish-wombgift	Lavish Wombgift	icons/Breach/lavish-wombgift.png
+Breach	ornate-wombgift	Ornate Wombgift	icons/Breach/ornate-wombgift.png
+Breach	banded-wombgift	Banded Wombgift	icons/Breach/banded-wombgift.png
+Breach	signet-wombgift	Signet Wombgift	icons/Breach/signet-wombgift.png
+Breach	revelatory-wombgift	Revelatory Wombgift	icons/Breach/revelatory-wombgift.png
+Breach	flesh-catalyst	Flesh Catalyst	icons/Breach/flesh-catalyst.png
+Breach	neural-catalyst	Neural Catalyst	icons/Breach/neural-catalyst.png
+Breach	carapace-catalyst	Carapace Catalyst	icons/Breach/carapace-catalyst.png
+Breach	uul-netols-catalyst	Uul-Netol's Catalyst	icons/Breach/uul-netols-catalyst.png
+Breach	xophs-catalyst	Xoph's Catalyst	icons/Breach/xophs-catalyst.png
+Breach	tuls-catalyst	Tul's Catalyst	icons/Breach/tuls-catalyst.png
+Breach	eshs-catalyst	Esh's Catalyst	icons/Breach/eshs-catalyst.png
+Breach	chayulas-catalyst	Chayula's Catalyst	icons/Breach/chayulas-catalyst.png
+Breach	reaver-catalyst	Reaver Catalyst	icons/Breach/reaver-catalyst.png
+Breach	sibilant-catalyst	Sibilant Catalyst	icons/Breach/sibilant-catalyst.png
+Breach	skittering-catalyst	Skittering Catalyst	icons/Breach/skittering-catalyst.png
+Breach	adaptive-catalyst	Adaptive Catalyst	icons/Breach/adaptive-catalyst.png
+Breach	necrotic-catalyst	Necrotic Catalyst	icons/Breach/necrotic-catalyst.png
+Breach	refined-flesh-catalyst	Refined Flesh Catalyst	icons/Breach/refined-flesh-catalyst.png
+Breach	refined-neural-catalyst	Refined Neural Catalyst	icons/Breach/refined-neural-catalyst.png
+Breach	refined-carapace-catalyst	Refined Carapace Catalyst	icons/Breach/refined-carapace-catalyst.png
+Breach	refined-uul-netols-catalyst	Refined Uul-Netol's Catalyst	icons/Breach/refined-uul-netols-catalyst.png
+Breach	refined-xophs-catalyst	Refined Xoph's Catalyst	icons/Breach/refined-xophs-catalyst.png
+Breach	refined-tuls-catalyst	Refined Tul's Catalyst	icons/Breach/refined-tuls-catalyst.png
+Breach	refined-eshs-catalyst	Refined Esh's Catalyst	icons/Breach/refined-eshs-catalyst.png
+Breach	refined-chayulas-catalyst	Refined Chayula's Catalyst	icons/Breach/refined-chayulas-catalyst.png
+Breach	refined-reaver-catalyst	Refined Reaver Catalyst	icons/Breach/refined-reaver-catalyst.png
+Breach	refined-sibilant-catalyst	Refined Sibilant Catalyst	icons/Breach/refined-sibilant-catalyst.png
+Breach	refined-skittering-catalyst	Refined Skittering Catalyst	icons/Breach/refined-skittering-catalyst.png
+Breach	refined-adaptive-catalyst	Refined Adaptive Catalyst	icons/Breach/refined-adaptive-catalyst.png
+Breach	refined-necrotic-catalyst	Refined Necrotic Catalyst	icons/Breach/refined-necrotic-catalyst.png
+Ritual	petition-splinter	Petition Splinter	icons/Ritual/petition-splinter.png
+Ritual	an-audience-with-the-king	An Audience with the King	icons/Ritual/an-audience-with-the-king.png
+Ritual	call-of-the-shadows	Call of the Shadows	icons/Ritual/call-of-the-shadows.png
+Ritual	head-of-the-king	Head of the King	icons/Ritual/head-of-the-king.png
+Ritual	sacred-bloom	Sacred Bloom	icons/Ritual/sacred-bloom.png
+Ritual	omen-of-refreshment	Omen of Refreshment	icons/Ritual/omen-of-refreshment.png
+Ritual	omen-of-resurgence	Omen of Resurgence	icons/Ritual/omen-of-resurgence.png
+Ritual	omen-of-amelioration	Omen of Amelioration	icons/Ritual/omen-of-amelioration.png
+Ritual	omen-of-whittling	Omen of Whittling	icons/Ritual/omen-of-whittling.png
+Ritual	omen-of-sinistral-erasure	Omen of Sinistral Erasure	icons/Ritual/omen-of-sinistral-erasure.png
+Ritual	omen-of-dextral-erasure	Omen of Dextral Erasure	icons/Ritual/omen-of-dextral-erasure.png
+Ritual	omen-of-corruption	Omen of Corruption	icons/Ritual/omen-of-corruption.png
+Ritual	omen-of-greater-exaltation	Omen of Greater Exaltation	icons/Ritual/omen-of-greater-exaltation.png
+Ritual	omen-of-sinistral-exaltation	Omen of Sinistral Exaltation	icons/Ritual/omen-of-sinistral-exaltation.png
+Ritual	omen-of-dextral-exaltation	Omen of Dextral Exaltation	icons/Ritual/omen-of-dextral-exaltation.png
+Ritual	omen-of-sinistral-annulment	Omen of Sinistral Annulment	icons/Ritual/omen-of-sinistral-annulment.png
+Ritual	omen-of-dextral-annulment	Omen of Dextral Annulment	icons/Ritual/omen-of-dextral-annulment.png
+Ritual	omen-of-answered-prayers	Omen of Answered Prayers	icons/Ritual/omen-of-answered-prayers.png
+Ritual	omen-of-the-hunt	Omen of the Hunt	icons/Ritual/omen-of-the-hunt.png
+Ritual	omen-of-reinforcements	Omen of Reinforcements	icons/Ritual/omen-of-reinforcements.png
+Ritual	omen-of-secret-compartments	Omen of Secret Compartments	icons/Ritual/omen-of-secret-compartments.png
+Ritual	omen-of-homogenising-exaltation	Omen of Homogenising Exaltation	icons/Ritual/omen-of-homogenising-exaltation.png
+Ritual	omen-of-homogenising-coronation	Omen of Homogenising Coronation	icons/Ritual/omen-of-homogenising-coronation.png
+Ritual	omen-of-gambling	Omen of Gambling	icons/Ritual/omen-of-gambling.png
+Ritual	omen-of-bartering	Omen of Bartering	icons/Ritual/omen-of-bartering.png
+Ritual	omen-of-the-blessed	Omen of the Blessed	icons/Ritual/omen-of-the-blessed.png
+Ritual	omen-of-chaotic-rarity	Omen of Chaotic Rarity	icons/Ritual/omen-of-chaotic-rarity.png
+Ritual	omen-of-chaotic-quantity	Omen of Chaotic Quantity	icons/Ritual/omen-of-chaotic-quantity.png
+Ritual	omen-of-chaotic-monsters	Omen of Chaotic Monsters	icons/Ritual/omen-of-chaotic-monsters.png
+Ritual	omen-of-chaotic-effectiveness	Omen of Chaotic Effectiveness	icons/Ritual/omen-of-chaotic-effectiveness.png
+Ritual	omen-of-chance	Omen of Chance	icons/Ritual/omen-of-chance.png
+Ritual	omen-of-the-ancients	Omen of the Ancients	icons/Ritual/omen-of-the-ancients.png
+Ritual	omen-of-sanctification	Omen of Sanctification	icons/Ritual/omen-of-sanctification.png
+Ritual	omen-of-dextral-crystallisation	Omen of Dextral Crystallisation	icons/Ritual/omen-of-dextral-crystallisation.png
+Ritual	omen-of-sinistral-crystallisation	Omen of Sinistral Crystallisation	icons/Ritual/omen-of-sinistral-crystallisation.png
+Ritual	omen-of-catalysing-exaltation	Omen of Catalysing Exaltation	icons/Ritual/omen-of-catalysing-exaltation.png
+Ritual	omen-of-abyssal-echoes	Omen of Abyssal Echoes	icons/Ritual/omen-of-abyssal-echoes.png
+Ritual	omen-of-the-sovereign	Omen of the Sovereign	icons/Ritual/omen-of-the-sovereign.png
+Ritual	omen-of-the-liege	Omen of the Liege	icons/Ritual/omen-of-the-liege.png
+Ritual	omen-of-the-blackblooded	Omen of the Blackblooded	icons/Ritual/omen-of-the-blackblooded.png
+Ritual	omen-of-putrefaction	Omen of Putrefaction	icons/Ritual/omen-of-putrefaction.png
+Ritual	omen-of-light	Omen of Light	icons/Ritual/omen-of-light.png
+Ritual	omen-of-sinistral-necromancy	Omen of Sinistral Necromancy	icons/Ritual/omen-of-sinistral-necromancy.png
+Ritual	omen-of-dextral-necromancy	Omen of Dextral Necromancy	icons/Ritual/omen-of-dextral-necromancy.png
+Ritual	raven-touched-shard	Raven-Touched Shard	icons/Ritual/raven-touched-shard.png
+Ritual	bear-idol	Bear Idol	icons/Ritual/bear-idol.png
+Ritual	primate-idol	Primate Idol	icons/Ritual/primate-idol.png
+Ritual	stag-idol	Stag Idol	icons/Ritual/stag-idol.png
+Ritual	boar-idol	Boar Idol	icons/Ritual/boar-idol.png
+Ritual	snake-idol	Snake Idol	icons/Ritual/snake-idol.png
+Ritual	wolf-idol	Wolf Idol	icons/Ritual/wolf-idol.png
+Ritual	cat-idol	Cat Idol	icons/Ritual/cat-idol.png
+Ritual	owl-idol	Owl Idol	icons/Ritual/owl-idol.png
+Ritual	ox-idol	Ox Idol	icons/Ritual/ox-idol.png
+Ritual	fox-idol	Fox Idol	icons/Ritual/fox-idol.png
+Ritual	rabbit-idol	Rabbit Idol	icons/Ritual/rabbit-idol.png
+Ritual	idol-of-sirrius	Idol of Sirrius	icons/Ritual/idol-of-sirrius.png
+Ritual	idol-of-thruldana	Idol of Thruldana	icons/Ritual/idol-of-thruldana.png
+Ritual	idol-of-grold	Idol of Grold	icons/Ritual/idol-of-grold.png
+Ritual	idol-of-eeshta	Idol of Eeshta	icons/Ritual/idol-of-eeshta.png
+Ritual	idol-of-egrin	Idol of Egrin	icons/Ritual/idol-of-egrin.png
+Ritual	idol-of-maxarius	Idol of Maxarius	icons/Ritual/idol-of-maxarius.png
+Ritual	idol-of-ralakesh	Idol of Ralakesh	icons/Ritual/idol-of-ralakesh.png
+Ritual	idol-of-the-sycophant	Idol of the Sycophant	icons/Ritual/idol-of-the-sycophant.png
+Ritual	idol-of-the-martyr	Idol of the Martyr	icons/Ritual/idol-of-the-martyr.png
+Ritual	idol-of-the-pharisee	Idol of the Pharisee	icons/Ritual/idol-of-the-pharisee.png
+Ritual	idol-of-greust	Idol of Greust	icons/Ritual/idol-of-greust.png
+Ritual	idol-of-yeena	Idol of Yeena	icons/Ritual/idol-of-yeena.png
+Ritual	idol-of-eramir	Idol of Eramir	icons/Ritual/idol-of-eramir.png
+Ritual	idol-of-oak	Idol of Oak	icons/Ritual/idol-of-oak.png
+Ritual	idol-of-alira	Idol of Alira	icons/Ritual/idol-of-alira.png
+Ritual	idol-of-kraityn	Idol of Kraityn	icons/Ritual/idol-of-kraityn.png
+Ritual	idol-of-silk	Idol of Silk	icons/Ritual/idol-of-silk.png
+Abyss	gnawed-jawbone	Gnawed Jawbone	icons/Abyss/gnawed-jawbone.png
+Abyss	preserved-jawbone	Preserved Jawbone	icons/Abyss/preserved-jawbone.png
+Abyss	ancient-jawbone	Ancient Jawbone	icons/Abyss/ancient-jawbone.png
+Abyss	gnawed-rib	Gnawed Rib	icons/Abyss/gnawed-rib.png
+Abyss	preserved-rib	Preserved Rib	icons/Abyss/preserved-rib.png
+Abyss	ancient-rib	Ancient Rib	icons/Abyss/ancient-rib.png
+Abyss	gnawed-collarbone	Gnawed Collarbone	icons/Abyss/gnawed-collarbone.png
+Abyss	preserved-collarbone	Preserved Collarbone	icons/Abyss/preserved-collarbone.png
+Abyss	ancient-collarbone	Ancient Collarbone	icons/Abyss/ancient-collarbone.png
+Abyss	altered-collarbone	Altered Collarbone	icons/Abyss/altered-collarbone.png
+Abyss	preserved-cranium	Preserved Cranium	icons/Abyss/preserved-cranium.png
+Abyss	preserved-vertebrae	Preserved Vertebrae	icons/Abyss/preserved-vertebrae.png
+Abyss	amanamus-gaze	Amanamu's Gaze	icons/Abyss/amanamus-gaze.png
+Abyss	tecrods-gaze	Tecrod's Gaze	icons/Abyss/tecrods-gaze.png
+Abyss	kurgals-gaze	Kurgal's Gaze	icons/Abyss/kurgals-gaze.png
+Abyss	ulamans-gaze	Ulaman's Gaze	icons/Abyss/ulamans-gaze.png
+Essences	lesser-essence-of-the-body	Lesser Essence of the Body	icons/Essences/lesser-essence-of-the-body.png
+Essences	lesser-essence-of-the-mind	Lesser Essence of the Mind	icons/Essences/lesser-essence-of-the-mind.png
+Essences	lesser-essence-of-enhancement	Lesser Essence of Enhancement	icons/Essences/lesser-essence-of-enhancement.png
+Essences	lesser-essence-of-abrasion	Lesser Essence of Abrasion	icons/Essences/lesser-essence-of-abrasion.png
+Essences	lesser-essence-of-flames	Lesser Essence of Flames	icons/Essences/lesser-essence-of-flames.png
+Essences	lesser-essence-of-insulation	Lesser Essence of Insulation	icons/Essences/lesser-essence-of-insulation.png
+Essences	lesser-essence-of-ice	Lesser Essence of Ice	icons/Essences/lesser-essence-of-ice.png
+Essences	lesser-essence-of-thawing	Lesser Essence of Thawing	icons/Essences/lesser-essence-of-thawing.png
+Essences	lesser-essence-of-electricity	Lesser Essence of Electricity	icons/Essences/lesser-essence-of-electricity.png
+Essences	lesser-essence-of-grounding	Lesser Essence of Grounding	icons/Essences/lesser-essence-of-grounding.png
+Essences	lesser-essence-of-ruin	Lesser Essence of Ruin	icons/Essences/lesser-essence-of-ruin.png
+Essences	lesser-essence-of-command	Lesser Essence of Command	icons/Essences/lesser-essence-of-command.png
+Essences	lesser-essence-of-battle	Lesser Essence of Battle	icons/Essences/lesser-essence-of-battle.png
+Essences	lesser-essence-of-sorcery	Lesser Essence of Sorcery	icons/Essences/lesser-essence-of-sorcery.png
+Essences	lesser-essence-of-haste	Lesser Essence of Haste	icons/Essences/lesser-essence-of-haste.png
+Essences	lesser-essence-of-alacrity	Lesser Essence of Alacrity	icons/Essences/lesser-essence-of-alacrity.png
+Essences	lesser-essence-of-the-infinite	Lesser Essence of the Infinite	icons/Essences/lesser-essence-of-the-infinite.png
+Essences	lesser-essence-of-seeking	Lesser Essence of Seeking	icons/Essences/lesser-essence-of-seeking.png
+Essences	lesser-essence-of-opulence	Lesser Essence of Opulence	icons/Essences/lesser-essence-of-opulence.png
+Essences	essence-of-the-body	Essence of the Body	icons/Essences/essence-of-the-body.png
+Essences	essence-of-the-mind	Essence of the Mind	icons/Essences/essence-of-the-mind.png
+Essences	essence-of-enhancement	Essence of Enhancement	icons/Essences/essence-of-enhancement.png
+Essences	essence-of-abrasion	Essence of Abrasion	icons/Essences/essence-of-abrasion.png
+Essences	essence-of-flames	Essence of Flames	icons/Essences/essence-of-flames.png
+Essences	essence-of-insulation	Essence of Insulation	icons/Essences/essence-of-insulation.png
+Essences	essence-of-ice	Essence of Ice	icons/Essences/essence-of-ice.png
+Essences	essence-of-thawing	Essence of Thawing	icons/Essences/essence-of-thawing.png
+Essences	essence-of-electricity	Essence of Electricity	icons/Essences/essence-of-electricity.png
+Essences	essence-of-grounding	Essence of Grounding	icons/Essences/essence-of-grounding.png
+Essences	essence-of-ruin	Essence of Ruin	icons/Essences/essence-of-ruin.png
+Essences	essence-of-command	Essence of Command	icons/Essences/essence-of-command.png
+Essences	essence-of-battle	Essence of Battle	icons/Essences/essence-of-battle.png
+Essences	essence-of-sorcery	Essence of Sorcery	icons/Essences/essence-of-sorcery.png
+Essences	essence-of-haste	Essence of Haste	icons/Essences/essence-of-haste.png
+Essences	essence-of-alacrity	Essence of Alacrity	icons/Essences/essence-of-alacrity.png
+Essences	essence-of-the-infinite	Essence of the Infinite	icons/Essences/essence-of-the-infinite.png
+Essences	essence-of-seeking	Essence of Seeking	icons/Essences/essence-of-seeking.png
+Essences	essence-of-opulence	Essence of Opulence	icons/Essences/essence-of-opulence.png
+Essences	greater-essence-of-the-body	Greater Essence of the Body	icons/Essences/greater-essence-of-the-body.png
+Essences	greater-essence-of-the-mind	Greater Essence of the Mind	icons/Essences/greater-essence-of-the-mind.png
+Essences	greater-essence-of-enhancement	Greater Essence of Enhancement	icons/Essences/greater-essence-of-enhancement.png
+Essences	greater-essence-of-abrasion	Greater Essence of Abrasion	icons/Essences/greater-essence-of-abrasion.png
+Essences	greater-essence-of-flames	Greater Essence of Flames	icons/Essences/greater-essence-of-flames.png
+Essences	greater-essence-of-insulation	Greater Essence of Insulation	icons/Essences/greater-essence-of-insulation.png
+Essences	greater-essence-of-ice	Greater Essence of Ice	icons/Essences/greater-essence-of-ice.png
+Essences	greater-essence-of-thawing	Greater Essence of Thawing	icons/Essences/greater-essence-of-thawing.png
+Essences	greater-essence-of-electricity	Greater Essence of Electricity	icons/Essences/greater-essence-of-electricity.png
+Essences	greater-essence-of-grounding	Greater Essence of Grounding	icons/Essences/greater-essence-of-grounding.png
+Essences	greater-essence-of-ruin	Greater Essence of Ruin	icons/Essences/greater-essence-of-ruin.png
+Essences	greater-essence-of-command	Greater Essence of Command	icons/Essences/greater-essence-of-command.png
+Essences	greater-essence-of-battle	Greater Essence of Battle	icons/Essences/greater-essence-of-battle.png
+Essences	greater-essence-of-sorcery	Greater Essence of Sorcery	icons/Essences/greater-essence-of-sorcery.png
+Essences	greater-essence-of-haste	Greater Essence of Haste	icons/Essences/greater-essence-of-haste.png
+Essences	greater-essence-of-alacrity	Greater Essence of Alacrity	icons/Essences/greater-essence-of-alacrity.png
+Essences	greater-essence-of-the-infinite	Greater Essence of the Infinite	icons/Essences/greater-essence-of-the-infinite.png
+Essences	greater-essence-of-seeking	Greater Essence of Seeking	icons/Essences/greater-essence-of-seeking.png
+Essences	greater-essence-of-opulence	Greater Essence of Opulence	icons/Essences/greater-essence-of-opulence.png
+Essences	perfect-essence-of-the-body	Perfect Essence of the Body	icons/Essences/perfect-essence-of-the-body.png
+Essences	perfect-essence-of-the-mind	Perfect Essence of the Mind	icons/Essences/perfect-essence-of-the-mind.png
+Essences	perfect-essence-of-enhancement	Perfect Essence of Enhancement	icons/Essences/perfect-essence-of-enhancement.png
+Essences	perfect-essence-of-abrasion	Perfect Essence of Abrasion	icons/Essences/perfect-essence-of-abrasion.png
+Essences	perfect-essence-of-flames	Perfect Essence of Flames	icons/Essences/perfect-essence-of-flames.png
+Essences	perfect-essence-of-insulation	Perfect Essence of Insulation	icons/Essences/perfect-essence-of-insulation.png
+Essences	perfect-essence-of-ice	Perfect Essence of Ice	icons/Essences/perfect-essence-of-ice.png
+Essences	perfect-essence-of-thawing	Perfect Essence of Thawing	icons/Essences/perfect-essence-of-thawing.png
+Essences	perfect-essence-of-electricity	Perfect Essence of Electricity	icons/Essences/perfect-essence-of-electricity.png
+Essences	perfect-essence-of-grounding	Perfect Essence of Grounding	icons/Essences/perfect-essence-of-grounding.png
+Essences	perfect-essence-of-ruin	Perfect Essence of Ruin	icons/Essences/perfect-essence-of-ruin.png
+Essences	perfect-essence-of-command	Perfect Essence of Command	icons/Essences/perfect-essence-of-command.png
+Essences	perfect-essence-of-battle	Perfect Essence of Battle	icons/Essences/perfect-essence-of-battle.png
+Essences	perfect-essence-of-sorcery	Perfect Essence of Sorcery	icons/Essences/perfect-essence-of-sorcery.png
+Essences	perfect-essence-of-haste	Perfect Essence of Haste	icons/Essences/perfect-essence-of-haste.png
+Essences	perfect-essence-of-alacrity	Perfect Essence of Alacrity	icons/Essences/perfect-essence-of-alacrity.png
+Essences	perfect-essence-of-the-infinite	Perfect Essence of the Infinite	icons/Essences/perfect-essence-of-the-infinite.png
+Essences	perfect-essence-of-seeking	Perfect Essence of Seeking	icons/Essences/perfect-essence-of-seeking.png
+Essences	perfect-essence-of-opulence	Perfect Essence of Opulence	icons/Essences/perfect-essence-of-opulence.png
+Essences	essence-of-hysteria	Essence of Hysteria	icons/Essences/essence-of-hysteria.png
+Essences	essence-of-delirium	Essence of Delirium	icons/Essences/essence-of-delirium.png
+Essences	essence-of-horror	Essence of Horror	icons/Essences/essence-of-horror.png
+Essences	essence-of-insanity	Essence of Insanity	icons/Essences/essence-of-insanity.png
+Essences	essence-of-the-abyss	Essence of the Abyss	icons/Essences/essence-of-the-abyss.png
+Essences	essence-of-the-breach	Essence of the Breach	icons/Essences/essence-of-the-breach.png
+UncutGems	uncut-support-gem-1	Uncut Support Gem (Level 1)	icons/UncutGems/uncut-support-gem-1.png
+UncutGems	uncut-spirit-gem-4	Uncut Spirit Gem (Level 4)	icons/UncutGems/uncut-spirit-gem-4.png
+UncutGems	uncut-skill-gem-1	Uncut Skill Gem (Level 1)	icons/UncutGems/uncut-skill-gem-1.png
+Waystones	waystone-1	Waystone (Tier 1)	icons/Waystones/waystone-1.png
+Waystones	waystone-2	Waystone (Tier 2)	icons/Waystones/waystone-2.png
+Waystones	waystone-3	Waystone (Tier 3)	icons/Waystones/waystone-3.png
+Waystones	waystone-4	Waystone (Tier 4)	icons/Waystones/waystone-4.png
+Waystones	waystone-5	Waystone (Tier 5)	icons/Waystones/waystone-5.png
+Waystones	waystone-6	Waystone (Tier 6)	icons/Waystones/waystone-6.png
+Waystones	waystone-7	Waystone (Tier 7)	icons/Waystones/waystone-7.png
+Waystones	waystone-8	Waystone (Tier 8)	icons/Waystones/waystone-8.png
+Waystones	waystone-9	Waystone (Tier 9)	icons/Waystones/waystone-9.png
+Waystones	waystone-10	Waystone (Tier 10)	icons/Waystones/waystone-10.png
+Waystones	waystone-11	Waystone (Tier 11)	icons/Waystones/waystone-11.png
+Waystones	waystone-12	Waystone (Tier 12)	icons/Waystones/waystone-12.png
+Waystones	waystone-13	Waystone (Tier 13)	icons/Waystones/waystone-13.png
+Waystones	waystone-14	Waystone (Tier 14)	icons/Waystones/waystone-14.png
+Waystones	waystone-15	Waystone (Tier 15)	icons/Waystones/waystone-15.png
+Waystones	waystone-16	Waystone (Tier 16)	icons/Waystones/waystone-16.png

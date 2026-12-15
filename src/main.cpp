@@ -1,0 +1,815 @@
+#include "config.h"
+#include "detector.h"
+#include "matcher.h"
+#include "overlay.h"
+#include "settings_ui.h"
+
+#include <windows.h>
+#include <gdiplus.h>
+#include <shellapi.h>
+
+#include <algorithm>
+#include <atomic>
+#include <chrono>
+#include <cstdint>
+#include <mutex>
+#include <optional>
+#include <string>
+#include <thread>
+#include <vector>
+
+namespace {
+
+constexpr UINT WM_TRAYICON = WM_APP + 1;
+constexpr UINT WM_APPLY_FRAME = WM_APP + 2;
+constexpr UINT_PTR TIMER_TOAST = 2;
+constexpr UINT_PTR TIMER_ANIM = 3;
+
+constexpr int HK_TOGGLE = 1;
+constexpr int HK_CALIBRATE = 2;
+constexpr int HK_CAPTURE_CUSTOM = 3;
+constexpr int HK_ESC = 4;
+constexpr int HK_DEBUG = 5;
+constexpr int HK_FREEZE = 6;
+constexpr int HK_SETTINGS = 7;
+
+constexpr UINT ID_TRAY_SETTINGS = 1001;
+constexpr UINT ID_TRAY_EXIT = 1002;
+
+struct RenderSnapshot {
+    bool visible = false;
+    int inv_left = 0;
+    int inv_top = 0;
+    int inv_right = 0;
+    int inv_bottom = 0;
+    int cols = 12;
+    int rows = 5;
+    float opacity = 0.85f;
+    std::vector<CellMatch> matches;
+    bool debug_mode = false;
+    DebugOverlayData dbg;
+};
+
+struct AppState {
+    HINSTANCE hInst = nullptr;
+    HWND msg_hwnd = nullptr;
+    NOTIFYICONDATAW nid{};
+
+    std::wstring root_dir;
+    std::wstring config_path;
+
+    std::mutex data_mutex;
+    AppConfig cfg;
+    TemplateMatcher matcher;
+
+    std::mutex snap_mutex;
+    RenderSnapshot pending_snap;
+    RenderSnapshot last_ui_snap;
+
+    OverlayWindow overlay;
+    SettingsWindow settings_ui;
+
+    std::atomic<bool> worker_stop{false};
+    std::atomic<bool> highlight_enabled{true};
+    std::atomic<bool> debug_enabled{false};
+    std::atomic<bool> frozen{false};
+    std::atomic<bool> calibrating{false};
+    std::atomic<uint64_t> config_gen{1};
+
+    int calib_step = 0;
+    POINT calib_p1{};
+    bool esc_registered = false;
+
+    std::thread worker_thread;
+};
+
+AppState g_app;
+
+std::wstring get_exe_dir() {
+    wchar_t buf[MAX_PATH]{};
+    DWORD len = GetModuleFileNameW(nullptr, buf, MAX_PATH);
+    std::wstring p(buf, len);
+    size_t pos = p.find_last_of(L"\\/");
+    return (pos == std::wstring::npos) ? L"." : p.substr(0, pos);
+}
+
+void ensure_anim_timer() {
+    if (g_app.overlay.is_animating()) {
+        SetTimer(g_app.msg_hwnd, TIMER_ANIM, 16, nullptr);
+    }
+}
+
+void unregister_all_hotkeys() {
+    if (!g_app.msg_hwnd) return;
+    UnregisterHotKey(g_app.msg_hwnd, HK_SETTINGS);
+    UnregisterHotKey(g_app.msg_hwnd, HK_TOGGLE);
+    UnregisterHotKey(g_app.msg_hwnd, HK_DEBUG);
+    UnregisterHotKey(g_app.msg_hwnd, HK_CALIBRATE);
+    UnregisterHotKey(g_app.msg_hwnd, HK_CAPTURE_CUSTOM);
+    UnregisterHotKey(g_app.msg_hwnd, HK_FREEZE);
+}
+
+void register_configured_hotkeys(const AppConfig& cfg) {
+    unregister_all_hotkeys();
+    auto reg = [&](int id, const std::string& spec) {
+        unsigned int mods = 0, vk = 0;
+        if (parse_hotkey(spec, mods, vk)) {
+            RegisterHotKey(g_app.msg_hwnd, id, mods, vk);
+        }
+    };
+    reg(HK_SETTINGS, cfg.hotkey_settings);
+    reg(HK_TOGGLE, cfg.hotkey_toggle);
+    reg(HK_DEBUG, cfg.hotkey_debug);
+    reg(HK_CALIBRATE, cfg.hotkey_calibrate);
+    reg(HK_CAPTURE_CUSTOM, cfg.hotkey_add_icon);
+    reg(HK_FREEZE, cfg.hotkey_freeze);
+}
+
+void update_esc_hotkey() {
+    bool need_esc = (g_app.calib_step != 0) || g_app.frozen.load();
+    if (need_esc && !g_app.esc_registered) {
+        g_app.esc_registered = (RegisterHotKey(g_app.msg_hwnd, HK_ESC, 0, VK_ESCAPE) != FALSE);
+    } else if (!need_esc && g_app.esc_registered) {
+        UnregisterHotKey(g_app.msg_hwnd, HK_ESC);
+        g_app.esc_registered = false;
+    }
+}
+
+void show_toast(const std::wstring& msg, UINT duration_ms = 2200) {
+    TargetWindowInfo win;
+    {
+        std::lock_guard<std::mutex> lk(g_app.data_mutex);
+        win = find_target_window(g_app.cfg.window_title);
+    }
+    if (win.found) {
+        g_app.overlay.show_banner(msg, win.x, win.y, win.w);
+    } else {
+        g_app.overlay.show_banner(msg);
+    }
+    ensure_anim_timer();
+    SetTimer(g_app.msg_hwnd, TIMER_TOAST, duration_ms, nullptr);
+}
+
+bool matches_equal(const std::vector<CellMatch>& a, const std::vector<CellMatch>& b) {
+    if (a.size() != b.size()) return false;
+    for (size_t i = 0; i < a.size(); ++i) {
+        if (a[i].col != b[i].col || a[i].row != b[i].row || a[i].argb_color != b[i].argb_color) {
+            return false;
+        }
+    }
+    return true;
+}
+
+void post_snapshot(RenderSnapshot&& snap) {
+    {
+        std::lock_guard<std::mutex> lk(g_app.snap_mutex);
+        g_app.pending_snap = std::move(snap);
+    }
+    if (g_app.msg_hwnd) {
+        PostMessageW(g_app.msg_hwnd, WM_APPLY_FRAME, 0, 0);
+    }
+}
+
+void scanner_worker_loop() {
+    GridDetectResult locked_grid{};
+    TargetWindowInfo prev_win{};
+    CellCache cell_cache;
+    std::vector<std::optional<CellMatch>> sticky;
+    std::vector<int> pending_cursor_hits;
+    int prev_cursor_col = -1;
+    int prev_cursor_row = -1;
+    uint64_t frame_num = 0;
+    double last_grid_ms = 0.0;
+    uint64_t seen_gen = 0;
+
+    bool last_sent_visible = false;
+    float last_sent_opacity = -1.0f;
+    std::vector<CellMatch> last_sent_matches;
+    int last_sent_l = 0, last_sent_t = 0, last_sent_r = 0, last_sent_b = 0;
+
+    auto reset_state = [&](int cols, int rows) {
+        locked_grid = GridDetectResult{};
+        cell_cache.clear();
+        sticky.assign(static_cast<size_t>(cols * rows), std::nullopt);
+        pending_cursor_hits.assign(static_cast<size_t>(cols * rows), 0);
+        prev_cursor_col = -1;
+        prev_cursor_row = -1;
+    };
+
+    auto sleep_ms = [](int ms) {
+        int slept = 0;
+        while (slept < ms && !g_app.worker_stop.load()) {
+            int chunk = std::min(25, ms - slept);
+            std::this_thread::sleep_for(std::chrono::milliseconds(chunk));
+            slept += chunk;
+        }
+    };
+
+    while (!g_app.worker_stop.load()) {
+        if (!g_app.highlight_enabled.load() || g_app.frozen.load() || g_app.calibrating.load()) {
+            if (last_sent_visible && !g_app.frozen.load() && !g_app.calibrating.load()) {
+                RenderSnapshot s;
+                s.visible = false;
+                post_snapshot(std::move(s));
+                last_sent_visible = false;
+                last_sent_matches.clear();
+            }
+            sleep_ms(100);
+            continue;
+        }
+
+        AppConfig cfg_copy;
+        size_t tmpl_count = 0;
+        {
+            std::lock_guard<std::mutex> lk(g_app.data_mutex);
+            cfg_copy = g_app.cfg;
+            tmpl_count = g_app.matcher.template_count();
+        }
+
+        uint64_t cur_gen = g_app.config_gen.load();
+        if (cur_gen != seen_gen) {
+            seen_gen = cur_gen;
+            reset_state(cfg_copy.cols, cfg_copy.rows);
+            last_sent_matches.clear();
+            last_sent_opacity = -1.0f;
+        }
+
+        bool dbg_on = g_app.debug_enabled.load();
+        TargetWindowInfo win = find_target_window(cfg_copy.window_title);
+
+        if (!cfg_copy.window_title.empty()) {
+            if (!win.found || (!dbg_on && !win.is_foreground)) {
+                if (locked_grid.detected) {
+                    reset_state(cfg_copy.cols, cfg_copy.rows);
+                }
+                if (last_sent_visible) {
+                    RenderSnapshot s;
+                    s.visible = false;
+                    post_snapshot(std::move(s));
+                    last_sent_visible = false;
+                    last_sent_matches.clear();
+                }
+                sleep_ms(cfg_copy.idle_refresh_ms);
+                continue;
+            }
+        }
+
+        ++frame_num;
+
+        if (win.x != prev_win.x || win.y != prev_win.y || win.w != prev_win.w || win.h != prev_win.h) {
+            prev_win = win;
+            reset_state(cfg_copy.cols, cfg_copy.rows);
+        }
+
+        int left = 0, top = 0, right = 0, bottom = 0;
+        bool have_grid = false;
+
+        if (cfg_copy.auto_detect_grid) {
+            if (!locked_grid.detected) {
+                auto tg0 = std::chrono::steady_clock::now();
+                locked_grid = auto_detect_inventory_grid(win, cfg_copy.grid_min_score);
+                auto tg1 = std::chrono::steady_clock::now();
+                last_grid_ms = std::chrono::duration<double, std::milli>(tg1 - tg0).count();
+            } else {
+                if (!is_inventory_panel_open(win)) {
+                    reset_state(cfg_copy.cols, cfg_copy.rows);
+                }
+            }
+
+            if (locked_grid.detected) {
+                left = locked_grid.left;
+                top = locked_grid.top;
+                right = locked_grid.right;
+                bottom = locked_grid.bottom;
+                have_grid = true;
+            }
+        } else {
+            bool panel_open = !cfg_copy.always_on || is_inventory_panel_open(win);
+            if (panel_open) {
+                resolve_inventory_rect(cfg_copy, win.x, win.y, win.w, win.h, left, top, right, bottom);
+                have_grid = (right > left && bottom > top);
+            } else {
+                reset_state(cfg_copy.cols, cfg_copy.rows);
+            }
+        }
+
+        if (!have_grid) {
+            if (dbg_on) {
+                RenderSnapshot s;
+                s.visible = true;
+                s.debug_mode = true;
+                s.opacity = cfg_copy.opacity / 100.0f;
+                s.cols = cfg_copy.cols;
+                s.rows = cfg_copy.rows;
+                s.dbg.win = win;
+                s.dbg.auto_grid = cfg_copy.auto_detect_grid;
+                s.dbg.grid = locked_grid;
+                s.dbg.frame_num = frame_num;
+                s.dbg.grid_ms = last_grid_ms;
+                s.dbg.template_count = tmpl_count;
+                post_snapshot(std::move(s));
+                last_sent_visible = true;
+            } else if (last_sent_visible) {
+                RenderSnapshot s;
+                s.visible = false;
+                post_snapshot(std::move(s));
+                last_sent_visible = false;
+                last_sent_matches.clear();
+            }
+            sleep_ms(cfg_copy.idle_refresh_ms);
+            continue;
+        }
+
+        const size_t total_cells = static_cast<size_t>(cfg_copy.cols * cfg_copy.rows);
+        if (sticky.size() != total_cells) {
+            sticky.assign(total_cells, std::nullopt);
+            pending_cursor_hits.assign(total_cells, 0);
+        }
+
+        std::vector<uint8_t> bgra;
+        int w = 0, h = 0;
+        auto tc0 = std::chrono::steady_clock::now();
+        bool ok = capture_screen_bgra(left, top, right, bottom, bgra, w, h);
+        auto tc1 = std::chrono::steady_clock::now();
+        double cap_ms = std::chrono::duration<double, std::milli>(tc1 - tc0).count();
+
+        std::vector<CellDebugInfo> cells;
+        std::vector<CellMatch> raw_matches;
+        double match_ms = 0.0;
+
+        if (ok) {
+            std::lock_guard<std::mutex> lk(g_app.data_mutex);
+            auto tm0 = std::chrono::steady_clock::now();
+            raw_matches = g_app.matcher.match_inventory(bgra.data(), w, h, cfg_copy, &cells, &cell_cache);
+            auto tm1 = std::chrono::steady_clock::now();
+            match_ms = std::chrono::duration<double, std::milli>(tm1 - tm0).count();
+        }
+
+        POINT pt{};
+        GetCursorPos(&pt);
+        bool lmb_down = (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0;
+        bool cursor_in_inv = (pt.x >= left && pt.x < right && pt.y >= top && pt.y < bottom);
+        int cursor_col = -1, cursor_row = -1;
+        if (cursor_in_inv) {
+            cursor_col = std::clamp(static_cast<int>((pt.x - left) * cfg_copy.cols / std::max(1, right - left)),
+                                    0, cfg_copy.cols - 1);
+            cursor_row = std::clamp(static_cast<int>((pt.y - top) * cfg_copy.rows / std::max(1, bottom - top)),
+                                    0, cfg_copy.rows - 1);
+        }
+        bool cursor_moved_cell = (cursor_col != prev_cursor_col || cursor_row != prev_cursor_row);
+        prev_cursor_col = cursor_col;
+        prev_cursor_row = cursor_row;
+
+        bool cursor_cell_empty = false;
+        if (cursor_in_inv) {
+            for (const auto& cd : cells) {
+                if (cd.col == cursor_col && cd.row == cursor_row) {
+                    cursor_cell_empty = cd.is_uncovered_empty;
+                    break;
+                }
+            }
+        }
+        bool tooltip_possible = cursor_in_inv && !lmb_down && !cursor_cell_empty;
+
+        std::vector<std::optional<CellMatch>> raw_by_cell(total_cells, std::nullopt);
+        for (const auto& m : raw_matches) {
+            size_t idx = static_cast<size_t>(m.row * cfg_copy.cols + m.col);
+            if (idx < total_cells) raw_by_cell[idx] = m;
+        }
+
+        for (auto& cd : cells) {
+            size_t idx = static_cast<size_t>(cd.row * cfg_copy.cols + cd.col);
+            if (idx >= total_cells) continue;
+
+            if (raw_by_cell[idx].has_value()) {
+                bool brand_new_under_moving_cursor =
+                    !sticky[idx].has_value() && cursor_in_inv &&
+                    cd.col == cursor_col && cd.row == cursor_row &&
+                    (cursor_moved_cell || lmb_down);
+                if (brand_new_under_moving_cursor) {
+                    ++pending_cursor_hits[idx];
+                    if (pending_cursor_hits[idx] >= 2) {
+                        sticky[idx] = raw_by_cell[idx];
+                    }
+                } else {
+                    sticky[idx] = raw_by_cell[idx];
+                    pending_cursor_hits[idx] = 2;
+                }
+            } else {
+                pending_cursor_hits[idx] = 0;
+                if (sticky[idx].has_value()) {
+                    bool in_tooltip_zone =
+                        (cd.row < cursor_row) ||
+                        (cd.row == cursor_row && cd.col >= cursor_col - 1 && cd.col <= cursor_col + 4);
+                    if (cd.is_uncovered_empty || !tooltip_possible || !in_tooltip_zone) {
+                        sticky[idx].reset();
+                    } else {
+                        cd.matched = true;
+                        cd.best_name = sticky[idx]->name;
+                        cd.best_score = sticky[idx]->score;
+                    }
+                }
+            }
+        }
+
+        std::vector<CellMatch> display_matches;
+        display_matches.reserve(total_cells);
+        for (const auto& sm : sticky) {
+            if (sm.has_value()) display_matches.push_back(*sm);
+        }
+
+        float opacity_01 = cfg_copy.opacity / 100.0f;
+        bool want_visible = dbg_on || !display_matches.empty();
+        bool rect_changed = (left != last_sent_l || top != last_sent_t ||
+                             right != last_sent_r || bottom != last_sent_b);
+        bool opacity_changed = (opacity_01 != last_sent_opacity);
+        bool need_post = dbg_on || (want_visible != last_sent_visible) ||
+                         rect_changed || opacity_changed ||
+                         !matches_equal(display_matches, last_sent_matches);
+
+        if (need_post) {
+            RenderSnapshot s;
+            s.visible = want_visible;
+            s.inv_left = left;
+            s.inv_top = top;
+            s.inv_right = right;
+            s.inv_bottom = bottom;
+            s.cols = cfg_copy.cols;
+            s.rows = cfg_copy.rows;
+            s.opacity = opacity_01;
+            s.matches = display_matches;
+            s.debug_mode = dbg_on;
+            if (dbg_on) {
+                s.dbg.win = win;
+                s.dbg.auto_grid = cfg_copy.auto_detect_grid;
+                s.dbg.grid = locked_grid;
+                s.dbg.frame_num = frame_num;
+                s.dbg.capture_ms = cap_ms;
+                s.dbg.grid_ms = last_grid_ms;
+                s.dbg.match_ms = match_ms;
+                s.dbg.template_count = tmpl_count;
+                s.dbg.protected_cols_right = cfg_copy.protected_cols_right;
+                s.dbg.cells = std::move(cells);
+            }
+            post_snapshot(std::move(s));
+
+            last_sent_visible = want_visible;
+            last_sent_opacity = opacity_01;
+            last_sent_matches = std::move(display_matches);
+            last_sent_l = left;
+            last_sent_t = top;
+            last_sent_r = right;
+            last_sent_b = bottom;
+        }
+
+        sleep_ms(cfg_copy.refresh_ms);
+    }
+}
+
+void apply_pending_snapshot() {
+    if (g_app.calibrating.load() || g_app.frozen.load()) return;
+
+    RenderSnapshot snap;
+    {
+        std::lock_guard<std::mutex> lk(g_app.snap_mutex);
+        snap = g_app.pending_snap;
+    }
+    g_app.last_ui_snap = snap;
+
+    if (!snap.visible) {
+        g_app.overlay.fade_out();
+        ensure_anim_timer();
+        return;
+    }
+
+    g_app.overlay.show_matches(snap.inv_left, snap.inv_top, snap.inv_right, snap.inv_bottom,
+                               snap.cols, snap.rows, snap.matches, snap.opacity,
+                               snap.debug_mode ? &snap.dbg : nullptr);
+    ensure_anim_timer();
+}
+
+void toggle_highlight() {
+    if (g_app.calib_step != 0) {
+        g_app.calib_step = 0;
+        g_app.calibrating.store(false);
+    }
+    if (g_app.frozen.load()) {
+        g_app.frozen.store(false);
+        g_app.overlay.set_capture_visible(false);
+    }
+    KillTimer(g_app.msg_hwnd, TIMER_TOAST);
+
+    bool next = !g_app.highlight_enabled.load();
+    g_app.highlight_enabled.store(next);
+    update_esc_hotkey();
+    if (!next) {
+        g_app.overlay.fade_out();
+        ensure_anim_timer();
+    } else {
+        g_app.config_gen.fetch_add(1);
+    }
+}
+
+void toggle_debug() {
+    bool next = !g_app.debug_enabled.load();
+    g_app.debug_enabled.store(next);
+    if (next && !g_app.highlight_enabled.load()) {
+        g_app.highlight_enabled.store(true);
+    }
+    g_app.config_gen.fetch_add(1);
+}
+
+void toggle_freeze() {
+    bool next = !g_app.frozen.load();
+    g_app.frozen.store(next);
+    update_esc_hotkey();
+
+    if (next) {
+        g_app.overlay.set_capture_visible(true);
+        auto snap = g_app.last_ui_snap;
+        snap.dbg.frozen = true;
+        g_app.overlay.show_matches(snap.inv_left, snap.inv_top, snap.inv_right, snap.inv_bottom,
+                                   snap.cols, snap.rows, snap.matches, snap.opacity,
+                                   snap.debug_mode ? &snap.dbg : nullptr);
+        ensure_anim_timer();
+    } else {
+        g_app.overlay.set_capture_visible(false);
+        g_app.config_gen.fetch_add(1);
+    }
+}
+
+void handle_calibration() {
+    KillTimer(g_app.msg_hwnd, TIMER_TOAST);
+    if (g_app.frozen.load()) {
+        g_app.frozen.store(false);
+        g_app.overlay.set_capture_visible(false);
+    }
+
+    if (g_app.calib_step == 0) {
+        g_app.calib_step = 1;
+        g_app.calibrating.store(true);
+        update_esc_hotkey();
+        show_toast(L"Calibration (1/2): Hover TOP-LEFT corner of slot (0,0) and press your Calibrate hotkey (Esc to cancel)", 60000);
+    } else if (g_app.calib_step == 1) {
+        GetCursorPos(&g_app.calib_p1);
+        g_app.calib_step = 2;
+        show_toast(L"Calibration (2/2): Hover BOTTOM-RIGHT corner of slot (11,4) and press your Calibrate hotkey", 60000);
+    } else if (g_app.calib_step == 2) {
+        POINT p2{};
+        GetCursorPos(&p2);
+        g_app.calib_step = 0;
+        g_app.calibrating.store(false);
+        update_esc_hotkey();
+
+        if (p2.x > g_app.calib_p1.x + 50 && p2.y > g_app.calib_p1.y + 30) {
+            {
+                std::lock_guard<std::mutex> lk(g_app.data_mutex);
+                g_app.cfg.inv_left = g_app.calib_p1.x;
+                g_app.cfg.inv_top = g_app.calib_p1.y;
+                g_app.cfg.inv_right = p2.x;
+                g_app.cfg.inv_bottom = p2.y;
+                g_app.cfg.auto_detect_grid = false;
+                save_full_config(g_app.config_path, g_app.cfg);
+            }
+            g_app.config_gen.fetch_add(1);
+            show_toast(L"Inventory grid saved (Manual mode). Re-enable Auto-Detect in Settings anytime.");
+        } else {
+            show_toast(L"Calibration failed: selected area too small.");
+        }
+    }
+}
+
+void handle_capture_custom() {
+    if (g_app.calib_step != 0) return;
+
+    POINT pt{};
+    GetCursorPos(&pt);
+
+    int left = g_app.last_ui_snap.inv_left;
+    int top = g_app.last_ui_snap.inv_top;
+    int right = g_app.last_ui_snap.inv_right;
+    int bottom = g_app.last_ui_snap.inv_bottom;
+    int cols = 12, rows = 5;
+
+    {
+        std::lock_guard<std::mutex> lk(g_app.data_mutex);
+        cols = g_app.cfg.cols;
+        rows = g_app.cfg.rows;
+        if (right <= left || bottom <= top) {
+            TargetWindowInfo win = find_target_window(g_app.cfg.window_title);
+            if (!win.found) {
+                win.x = 0;
+                win.y = 0;
+                win.w = GetSystemMetrics(SM_CXSCREEN);
+                win.h = GetSystemMetrics(SM_CYSCREEN);
+            }
+            resolve_inventory_rect(g_app.cfg, win.x, win.y, win.w, win.h, left, top, right, bottom);
+        }
+    }
+
+    std::wstring saved_path;
+    if (capture_custom_icon_at_cursor(g_app.root_dir, left, top, right, bottom,
+                                      cols, rows, pt.x, pt.y, saved_path)) {
+        {
+            std::lock_guard<std::mutex> lk(g_app.data_mutex);
+            g_app.matcher.load_templates(g_app.root_dir, g_app.cfg);
+        }
+        g_app.config_gen.fetch_add(1);
+        show_toast(L"Custom icon added!");
+    } else {
+        show_toast(L"Cursor is outside the inventory grid.");
+    }
+}
+
+void open_settings_window() {
+    AppConfig cfg_copy;
+    {
+        std::lock_guard<std::mutex> lk(g_app.data_mutex);
+        cfg_copy = g_app.cfg;
+        cfg_copy.debug_mode = g_app.debug_enabled.load();
+    }
+
+    SettingsCallbacks cbs;
+    cbs.on_apply = [](const AppConfig& updated) {
+        {
+            std::lock_guard<std::mutex> lk(g_app.data_mutex);
+            g_app.cfg = updated;
+            save_full_config(g_app.config_path, g_app.cfg);
+            g_app.matcher.load_templates(g_app.root_dir, g_app.cfg);
+        }
+        g_app.highlight_enabled.store(updated.always_on);
+        g_app.debug_enabled.store(updated.debug_mode);
+        register_configured_hotkeys(updated);
+        g_app.config_gen.fetch_add(1);
+        show_toast(L"Settings saved & applied.");
+    };
+    cbs.on_calibrate = []() {
+        handle_calibration();
+    };
+    cbs.on_freeze = []() {
+        toggle_freeze();
+    };
+
+    g_app.settings_ui.open(g_app.hInst, cfg_copy, std::move(cbs));
+}
+
+void show_tray_menu(HWND hwnd) {
+    POINT pt{};
+    GetCursorPos(&pt);
+
+    HMENU menu = CreatePopupMenu();
+    AppendMenuW(menu, MF_STRING, ID_TRAY_SETTINGS, L"Settings");
+    AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(menu, MF_STRING, ID_TRAY_EXIT, L"Exit");
+
+    SetForegroundWindow(hwnd);
+    TrackPopupMenu(menu, TPM_RIGHTBUTTON, pt.x, pt.y, 0, hwnd, nullptr);
+    DestroyMenu(menu);
+}
+
+LRESULT CALLBACK msg_wnd_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
+    switch (msg) {
+        case WM_APPLY_FRAME:
+            apply_pending_snapshot();
+            return 0;
+
+        case WM_HOTKEY:
+            if (wParam == HK_SETTINGS) {
+                open_settings_window();
+            } else if (wParam == HK_TOGGLE) {
+                toggle_highlight();
+            } else if (wParam == HK_CALIBRATE) {
+                handle_calibration();
+            } else if (wParam == HK_CAPTURE_CUSTOM) {
+                handle_capture_custom();
+            } else if (wParam == HK_DEBUG) {
+                toggle_debug();
+            } else if (wParam == HK_FREEZE) {
+                toggle_freeze();
+            } else if (wParam == HK_ESC) {
+                if (g_app.calib_step != 0) {
+                    g_app.calib_step = 0;
+                    g_app.calibrating.store(false);
+                    g_app.overlay.hide();
+                    update_esc_hotkey();
+                } else if (g_app.frozen.load()) {
+                    toggle_freeze();
+                }
+            }
+            return 0;
+
+        case WM_TIMER:
+            if (wParam == TIMER_ANIM) {
+                if (!g_app.overlay.tick_fade()) {
+                    KillTimer(hwnd, TIMER_ANIM);
+                }
+            } else if (wParam == TIMER_TOAST) {
+                KillTimer(hwnd, TIMER_TOAST);
+                if (!g_app.calibrating.load() && !g_app.frozen.load()) {
+                    g_app.overlay.fade_out();
+                    ensure_anim_timer();
+                }
+            }
+            return 0;
+
+        case WM_TRAYICON:
+            if (lParam == WM_RBUTTONUP || lParam == WM_CONTEXTMENU) {
+                show_tray_menu(hwnd);
+            } else if (lParam == WM_LBUTTONDBLCLK) {
+                open_settings_window();
+            }
+            return 0;
+
+        case WM_COMMAND:
+            switch (LOWORD(wParam)) {
+                case ID_TRAY_SETTINGS: open_settings_window(); break;
+                case ID_TRAY_EXIT: PostQuitMessage(0); break;
+            }
+            return 0;
+
+        case WM_DESTROY:
+            PostQuitMessage(0);
+            return 0;
+    }
+    return DefWindowProcW(hwnd, msg, wParam, lParam);
+}
+
+}  // namespace
+
+int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int) {
+    using SetDpiCtxFn = BOOL(WINAPI*)(HANDLE);
+    if (HMODULE u32 = GetModuleHandleW(L"user32.dll")) {
+        auto fn = reinterpret_cast<SetDpiCtxFn>(
+            reinterpret_cast<void*>(GetProcAddress(u32, "SetProcessDpiAwarenessContext")));
+        if (fn) {
+            fn(reinterpret_cast<HANDLE>(-4));
+        } else {
+            SetProcessDPIAware();
+        }
+    }
+
+    Gdiplus::GdiplusStartupInput gdiplusStartupInput;
+    ULONG_PTR gdiplusToken = 0;
+    if (Gdiplus::GdiplusStartup(&gdiplusToken, &gdiplusStartupInput, nullptr) != Gdiplus::Ok) {
+        return 1;
+    }
+
+    g_app.hInst = hInst;
+    g_app.root_dir = get_exe_dir();
+    g_app.config_path = g_app.root_dir + L"\\config.ini";
+    g_app.cfg = load_config(g_app.config_path);
+    g_app.highlight_enabled.store(g_app.cfg.always_on);
+    g_app.debug_enabled.store(g_app.cfg.debug_mode);
+    g_app.matcher.load_templates(g_app.root_dir, g_app.cfg);
+
+    WNDCLASSEXW wc{};
+    wc.cbSize = sizeof(wc);
+    wc.lpfnWndProc = msg_wnd_proc;
+    wc.hInstance = hInst;
+    wc.lpszClassName = L"PoE2CurrencyOverlayMsgClass";
+    RegisterClassExW(&wc);
+
+    g_app.msg_hwnd = CreateWindowExW(0, wc.lpszClassName, L"PoE2OverlayMsg", 0,
+                                     0, 0, 0, 0, HWND_MESSAGE, nullptr, hInst, nullptr);
+    if (!g_app.msg_hwnd || !g_app.overlay.create(hInst)) {
+        Gdiplus::GdiplusShutdown(gdiplusToken);
+        return 1;
+    }
+
+    g_app.nid.cbSize = sizeof(NOTIFYICONDATAW);
+    g_app.nid.hWnd = g_app.msg_hwnd;
+    g_app.nid.uID = 1;
+    g_app.nid.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP;
+    g_app.nid.uCallbackMessage = WM_TRAYICON;
+    HICON app_icon = LoadIconW(hInst, MAKEINTRESOURCEW(101));
+    g_app.nid.hIcon = app_icon ? app_icon : LoadIconW(nullptr, IDI_APPLICATION);
+    wcscpy_s(g_app.nid.szTip, L"PoE2 Currency Overlay");
+    Shell_NotifyIconW(NIM_ADD, &g_app.nid);
+
+    register_configured_hotkeys(g_app.cfg);
+
+    g_app.worker_thread = std::thread(scanner_worker_loop);
+
+    MSG msg{};
+    while (GetMessageW(&msg, nullptr, 0, 0)) {
+        TranslateMessage(&msg);
+        DispatchMessageW(&msg);
+    }
+
+    g_app.worker_stop.store(true);
+    if (g_app.worker_thread.joinable()) {
+        g_app.worker_thread.join();
+    }
+
+    g_app.settings_ui.close();
+    unregister_all_hotkeys();
+    if (g_app.esc_registered) {
+        UnregisterHotKey(g_app.msg_hwnd, HK_ESC);
+    }
+
+    Shell_NotifyIconW(NIM_DELETE, &g_app.nid);
+    g_app.overlay.destroy();
+    DestroyWindow(g_app.msg_hwnd);
+    Gdiplus::GdiplusShutdown(gdiplusToken);
+    return 0;
+}

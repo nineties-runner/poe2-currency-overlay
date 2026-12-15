@@ -1,0 +1,8 @@
+*.res
+*.o
+poe2-currency-overlay.exe
+test_matcher.exe
+dist/
+assets/variants/
+assets/app_preview.png
+icons/Custom/
