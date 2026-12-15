@@ -25,6 +25,7 @@ struct AppConfig {
     float grid_min_score = 18.0f;
 
     int opacity = 85;  // 10..100 (%)
+    bool auto_check_updates = true;
 
     std::string hotkey_settings = "Ctrl+Shift+O";
     std::string hotkey_toggle = "F6";

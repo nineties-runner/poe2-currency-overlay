@@ -134,6 +134,7 @@ AppConfig load_config(const std::wstring& path) {
                 else if (lkey == "protected_cols_right") cfg.protected_cols_right = std::clamp(std::stoi(val), 0, 11);
             } else if (section == "appearance") {
                 if (lkey == "opacity") cfg.opacity = std::clamp(std::stoi(val), 10, 100);
+                else if (lkey == "auto_check_updates") cfg.auto_check_updates = (std::stoi(val) != 0);
             } else if (section == "hotkeys") {
                 if (lkey == "settings") cfg.hotkey_settings = val;
                 else if (lkey == "toggle") cfg.hotkey_toggle = val;
@@ -187,7 +188,8 @@ bool save_full_config(const std::wstring& path, const AppConfig& cfg) {
 
     out << "[Appearance]\n";
     out << "; Overlay highlight opacity (10 - 100)\n";
-    out << "opacity=" << std::clamp(cfg.opacity, 10, 100) << "\n\n";
+    out << "opacity=" << std::clamp(cfg.opacity, 10, 100) << "\n";
+    out << "auto_check_updates=" << (cfg.auto_check_updates ? 1 : 0) << "\n\n";
 
     out << "[Hotkeys]\n";
     out << "; Format: Ctrl+Shift+O, F6, Alt+D, or none to disable\n";

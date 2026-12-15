@@ -1,3 +1,4 @@
 101 ICON "assets/app.ico"
 201 RCDATA "assets/fonts/Fontin-SmallCaps.ttf"
 202 RCDATA "assets/fonts/Fontin-Regular.ttf"
+203 RCDATA "assets/icons_pack.bin"

@@ -4,6 +4,7 @@
 #include "overlay.h"
 #include "settings_ui.h"
 #include "ui_font.h"
+#include "updater.h"
 
 #include <windows.h>
 #include <gdiplus.h>
@@ -24,6 +25,7 @@ namespace {
 
 constexpr UINT WM_TRAYICON = WM_APP + 1;
 constexpr UINT WM_APPLY_FRAME = WM_APP + 2;
+constexpr UINT WM_UPDATE_STATUS = WM_APP + 3;
 constexpr UINT_PTR TIMER_TOAST = 2;
 constexpr UINT_PTR TIMER_ANIM = 3;
 
@@ -57,7 +59,8 @@ struct AppState {
     HWND msg_hwnd = nullptr;
     NOTIFYICONDATAW nid{};
 
-    std::wstring root_dir;
+    std::wstring exe_dir;
+    std::wstring data_dir;
     std::wstring config_path;
 
     std::mutex data_mutex;
@@ -67,6 +70,12 @@ struct AppState {
     std::mutex snap_mutex;
     RenderSnapshot pending_snap;
     RenderSnapshot last_ui_snap;
+
+    std::mutex upd_mutex;
+    UiUpdateState upd_state;
+    std::string pending_exe_url;
+    std::atomic<bool> upd_busy{false};
+    std::thread updater_thread;
 
     OverlayWindow overlay;
     SettingsWindow settings_ui;
@@ -93,6 +102,124 @@ std::wstring get_exe_dir() {
     std::wstring p(buf, len);
     size_t pos = p.find_last_of(L"\\/");
     return (pos == std::wstring::npos) ? L"." : p.substr(0, pos);
+}
+
+std::wstring get_appdata_dir(const std::wstring& fallback_dir) {
+    wchar_t buf[MAX_PATH]{};
+    DWORD n = GetEnvironmentVariableW(L"LOCALAPPDATA", buf, MAX_PATH);
+    if (n > 0 && n < MAX_PATH) {
+        std::wstring base(buf, n);
+        std::wstring dir = base + L"\\PoE2CurrencyOverlay";
+        CreateDirectoryW(dir.c_str(), nullptr);
+        CreateDirectoryW((dir + L"\\icons").c_str(), nullptr);
+        CreateDirectoryW((dir + L"\\icons\\Custom").c_str(), nullptr);
+        return dir;
+    }
+    CreateDirectoryW((fallback_dir + L"\\icons").c_str(), nullptr);
+    CreateDirectoryW((fallback_dir + L"\\icons\\Custom").c_str(), nullptr);
+    return fallback_dir;
+}
+
+std::wstring utf8_to_w(const std::string& s) {
+    if (s.empty()) return L"";
+    int n = MultiByteToWideChar(CP_UTF8, 0, s.c_str(), static_cast<int>(s.size()), nullptr, 0);
+    if (n <= 0) return L"";
+    std::wstring out(n, L'\0');
+    MultiByteToWideChar(CP_UTF8, 0, s.c_str(), static_cast<int>(s.size()), &out[0], n);
+    return out;
+}
+
+void push_update_state(const UiUpdateState& st, bool show_banner = false, const std::wstring& banner_msg = L"") {
+    {
+        std::lock_guard<std::mutex> lk(g_app.upd_mutex);
+        g_app.upd_state = st;
+    }
+    if (g_app.msg_hwnd) {
+        PostMessageW(g_app.msg_hwnd, WM_UPDATE_STATUS, show_banner ? 1 : 0, 0);
+    }
+    (void)banner_msg;
+}
+
+void start_async_update_or_install(bool allow_install) {
+    if (g_app.upd_busy.exchange(true)) return;
+    if (g_app.updater_thread.joinable()) {
+        g_app.updater_thread.join();
+    }
+
+    std::string dl_url;
+    bool ready = false;
+    {
+        std::lock_guard<std::mutex> lk(g_app.upd_mutex);
+        ready = g_app.upd_state.update_ready;
+        dl_url = g_app.pending_exe_url;
+    }
+
+    if (allow_install && ready && !dl_url.empty()) {
+        g_app.updater_thread = std::thread([dl_url]() {
+            UiUpdateState st;
+            st.busy = true;
+            st.status_text = L"Downloading update...";
+            push_update_state(st);
+
+            std::string err;
+            if (download_and_apply_exe_update(dl_url, g_app.worker_stop, err)) {
+                if (g_app.msg_hwnd) PostMessageW(g_app.msg_hwnd, WM_CLOSE, 0, 0);
+                g_app.upd_busy.store(false);
+                return;
+            }
+            st.busy = false;
+            st.update_ready = true;
+            st.status_text = L"Update failed: " + utf8_to_w(err);
+            push_update_state(st);
+            g_app.upd_busy.store(false);
+        });
+        return;
+    }
+
+    g_app.updater_thread = std::thread([]() {
+        UiUpdateState st;
+        st.busy = true;
+        st.status_text = L"Syncing PoE2 icons & checking release...";
+        push_update_state(st);
+
+        std::unordered_set<std::string> keys;
+        {
+            std::lock_guard<std::mutex> lk(g_app.data_mutex);
+            keys = g_app.matcher.existing_keys();
+        }
+
+        IconSyncResult isync = sync_icons_from_poe2_api(g_app.data_dir, keys, g_app.worker_stop);
+        size_t total_tmpls = keys.size();
+        if (isync.new_icons > 0 && !g_app.worker_stop.load()) {
+            std::lock_guard<std::mutex> lk(g_app.data_mutex);
+            g_app.matcher.load_templates(g_app.data_dir, g_app.hInst);
+            total_tmpls = g_app.matcher.template_count();
+            g_app.config_gen.fetch_add(1);
+        }
+
+        ReleaseCheckResult rel = check_github_latest_release(g_app.worker_stop);
+        st.busy = false;
+        if (rel.ok && rel.update_available) {
+            st.update_ready = true;
+            st.new_version = utf8_to_w(rel.latest_tag);
+            st.status_text = L"Update " + st.new_version + L" available!";
+            {
+                std::lock_guard<std::mutex> lk(g_app.upd_mutex);
+                g_app.pending_exe_url = rel.exe_download_url;
+            }
+            push_update_state(st, true);
+        } else {
+            wchar_t buf[128]{};
+            if (isync.new_icons > 0) {
+                swprintf(buf, 128, L"v%hs · +%d new icons (%zu total)", kAppVersion, isync.new_icons, total_tmpls);
+            } else {
+                swprintf(buf, 128, L"Up to date (v%hs) · %zu icons", kAppVersion, total_tmpls);
+            }
+            st.status_text = buf;
+            push_update_state(st, false);
+        }
+        g_app.upd_busy.store(false);
+    });
 }
 
 void ensure_anim_timer() {
@@ -638,11 +765,11 @@ void handle_capture_custom() {
     }
 
     std::wstring saved_path;
-    if (capture_custom_icon_at_cursor(g_app.root_dir, left, top, right, bottom,
+    if (capture_custom_icon_at_cursor(g_app.data_dir, left, top, right, bottom,
                                       cols, rows, pt.x, pt.y, saved_path)) {
         {
             std::lock_guard<std::mutex> lk(g_app.data_mutex);
-            g_app.matcher.load_templates(g_app.root_dir, g_app.cfg);
+            g_app.matcher.load_templates(g_app.data_dir, g_app.hInst);
         }
         g_app.config_gen.fetch_add(1);
         show_toast(L"Custom icon added!");
@@ -653,22 +780,24 @@ void handle_capture_custom() {
 
 void open_settings_window() {
     AppConfig cfg_copy;
+    UiUpdateState upd_copy;
     {
         std::lock_guard<std::mutex> lk(g_app.data_mutex);
         cfg_copy = g_app.cfg;
         cfg_copy.debug_mode = g_app.debug_enabled.load();
     }
+    {
+        std::lock_guard<std::mutex> lk(g_app.upd_mutex);
+        upd_copy = g_app.upd_state;
+    }
 
     SettingsCallbacks cbs;
-    cbs.on_change = [](const AppConfig& updated, bool reload_templates, bool save_disk) {
+    cbs.on_change = [](const AppConfig& updated, bool save_disk) {
         {
             std::lock_guard<std::mutex> lk(g_app.data_mutex);
             g_app.cfg = updated;
             if (save_disk) {
                 save_full_config(g_app.config_path, g_app.cfg);
-            }
-            if (reload_templates) {
-                g_app.matcher.load_templates(g_app.root_dir, g_app.cfg);
             }
         }
         g_app.highlight_enabled.store(updated.always_on);
@@ -691,8 +820,14 @@ void open_settings_window() {
         toggle_freeze();
         return g_app.frozen.load();
     };
+    cbs.on_check_or_install_update = []() {
+        start_async_update_or_install(true);
+    };
+    cbs.on_open_data_folder = []() {
+        ShellExecuteW(nullptr, L"open", g_app.data_dir.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+    };
 
-    g_app.settings_ui.open(g_app.hInst, cfg_copy, g_app.frozen.load(), std::move(cbs));
+    g_app.settings_ui.open(g_app.hInst, cfg_copy, g_app.frozen.load(), upd_copy, std::move(cbs));
 }
 
 void show_tray_menu(HWND hwnd) {
@@ -714,6 +849,19 @@ LRESULT CALLBACK msg_wnd_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         case WM_APPLY_FRAME:
             apply_pending_snapshot();
             return 0;
+
+        case WM_UPDATE_STATUS: {
+            UiUpdateState st;
+            {
+                std::lock_guard<std::mutex> lk(g_app.upd_mutex);
+                st = g_app.upd_state;
+            }
+            g_app.settings_ui.set_update_state(st);
+            if (wParam == 1 && st.update_ready) {
+                show_toast(L"PoE2 Currency Overlay " + st.new_version + L" is available in Options!", 3500);
+            }
+            return 0;
+        }
 
         case WM_HOTKEY:
             if (wParam == HK_SETTINGS) {
@@ -797,13 +945,33 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int) {
     }
     UiFonts::init(hInst);
 
+    cleanup_old_exe_on_startup();
+
     g_app.hInst = hInst;
-    g_app.root_dir = get_exe_dir();
-    g_app.config_path = g_app.root_dir + L"\\config.ini";
+    g_app.exe_dir = get_exe_dir();
+    g_app.data_dir = get_appdata_dir(g_app.exe_dir);
+    g_app.config_path = g_app.data_dir + L"\\config.ini";
+
+    // Auto-migrate legacy config.ini next to .exe on first run if AppData config doesn't exist yet
+    if (GetFileAttributesW(g_app.config_path.c_str()) == INVALID_FILE_ATTRIBUTES) {
+        std::wstring legacy_cfg = g_app.exe_dir + L"\\config.ini";
+        if (GetFileAttributesW(legacy_cfg.c_str()) != INVALID_FILE_ATTRIBUTES) {
+            CopyFileW(legacy_cfg.c_str(), g_app.config_path.c_str(), TRUE);
+        } else {
+            save_full_config(g_app.config_path, default_config());
+        }
+    }
+
     g_app.cfg = load_config(g_app.config_path);
     g_app.highlight_enabled.store(g_app.cfg.always_on);
     g_app.debug_enabled.store(g_app.cfg.debug_mode);
-    g_app.matcher.load_templates(g_app.root_dir, g_app.cfg);
+    g_app.matcher.load_templates(g_app.data_dir, hInst);
+
+    {
+        wchar_t sbuf[96]{};
+        swprintf(sbuf, 96, L"v%hs · %zu icons ready", kAppVersion, g_app.matcher.template_count());
+        g_app.upd_state.status_text = sbuf;
+    }
 
     WNDCLASSEXW wc{};
     wc.cbSize = sizeof(wc);
@@ -833,6 +1001,10 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int) {
 
     g_app.worker_thread = std::thread(scanner_worker_loop);
 
+    if (g_app.cfg.auto_check_updates) {
+        start_async_update_or_install(false);
+    }
+
     MSG msg{};
     while (GetMessageW(&msg, nullptr, 0, 0)) {
         TranslateMessage(&msg);
@@ -842,6 +1014,9 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int) {
     g_app.worker_stop.store(true);
     if (g_app.worker_thread.joinable()) {
         g_app.worker_thread.join();
+    }
+    if (g_app.updater_thread.joinable()) {
+        g_app.updater_thread.join();
     }
 
     g_app.settings_ui.close();

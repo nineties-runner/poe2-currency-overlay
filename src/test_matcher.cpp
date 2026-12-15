@@ -1,5 +1,6 @@
 #include "config.h"
 #include "matcher.h"
+#include "updater.h"
 
 #include <windows.h>
 #include <gdiplus.h>
@@ -91,15 +92,19 @@ int main() {
     std::wstring root = L".";
     AppConfig cfg = load_config(L"config.ini");
     TemplateMatcher matcher;
-    if (!matcher.load_templates(root, cfg)) {
-        std::cerr << "Failed to load templates from icons/manifest.tsv\n";
+    auto tl0 = std::chrono::steady_clock::now();
+    if (!matcher.load_templates(root)) {
+        std::cerr << "Failed to load templates from assets/icons_pack.bin / icons/manifest.tsv\n";
         Gdiplus::GdiplusShutdown(gdiplusToken);
         return 1;
     }
+    auto tl1 = std::chrono::steady_clock::now();
+    double load_ms = std::chrono::duration<double, std::milli>(tl1 - tl0).count();
 
-    std::cout << "Loaded templates: " << matcher.template_count() << "\n";
-    if (matcher.template_count() <= 50) {
-        std::cerr << "Expected > 50 templates, got " << matcher.template_count() << "\n";
+    std::cout << "Loaded templates: " << matcher.template_count()
+              << " in " << load_ms << " ms\n";
+    if (matcher.template_count() < 580) {
+        std::cerr << "Expected >= 580 templates, got " << matcher.template_count() << "\n";
         Gdiplus::GdiplusShutdown(gdiplusToken);
         return 1;
     }
@@ -358,7 +363,55 @@ int main() {
         return 1;
     }
 
-    std::cout << "ALL 4 TESTS PASSED!\n";
+    // --- TEST 5: Updater JSON parser, semver & 0ms dynamic category filtering ---
+    {
+        const std::string sample_poe =
+            R"({"result":[{"id":"Currency","entries":[{"id":"exalted","text":"Exalted Orb","image":"/gen/image/exalted.png"}]}]})";
+        JsonValue jpoe;
+        if (!parse_json(sample_poe, jpoe) || !jpoe.get("result") ||
+            jpoe.get("result")->arr.size() != 1 ||
+            !jpoe.get("result")->arr[0].get("id") ||
+            jpoe.get("result")->arr[0].get("id")->as_string() != "Currency" ||
+            !jpoe.get("result")->arr[0].get("entries") ||
+            jpoe.get("result")->arr[0].get("entries")->arr[0].get("id")->as_string() != "exalted") {
+            std::cerr << "TEST 5a FAILED: PoE2 trade2 JSON parse\n";
+            Gdiplus::GdiplusShutdown(gdiplusToken);
+            return 1;
+        }
+
+        const std::string sample_gh =
+            R"({"tag_name":"v1.2.0","html_url":"https://github.com/test/rel","assets":[{"name":"poe2-currency-overlay.exe","browser_download_url":"https://example.com/app.exe"}]})";
+        JsonValue jgh;
+        if (!parse_json(sample_gh, jgh) ||
+            !jgh.get("tag_name") || jgh.get("tag_name")->as_string() != "v1.2.0" ||
+            !jgh.get("assets") ||
+            jgh.get("assets")->arr[0].get("name")->as_string() != "poe2-currency-overlay.exe") {
+            std::cerr << "TEST 5b FAILED: GitHub release JSON parse\n";
+            Gdiplus::GdiplusShutdown(gdiplusToken);
+            return 1;
+        }
+
+        if (!compare_semver_newer("v1.1.1", "1.1.0") ||
+            compare_semver_newer("v1.1.0", "1.1.0") ||
+            compare_semver_newer("v1.0.9", "1.1.0")) {
+            std::cerr << "TEST 5c FAILED: semver comparison\n";
+            Gdiplus::GdiplusShutdown(gdiplusToken);
+            return 1;
+        }
+
+        AppConfig cfg_no_curr = cfg;
+        cfg_no_curr.categories["Currency"].enabled = false;
+        auto matches_disabled = matcher.match_inventory(bgra.data(), kImgW, kImgH, cfg_no_curr);
+        if (!matches_disabled.empty()) {
+            std::cerr << "TEST 5d FAILED: expected 0 matches with Currency disabled, got "
+                      << matches_disabled.size() << "\n";
+            Gdiplus::GdiplusShutdown(gdiplusToken);
+            return 1;
+        }
+        std::cout << "TEST 5 PASSED! (JSON, semver, 0ms category filter)\n\n";
+    }
+
+    std::cout << "ALL 5 TESTS PASSED!\n";
 
     Gdiplus::GdiplusShutdown(gdiplusToken);
     return 0;

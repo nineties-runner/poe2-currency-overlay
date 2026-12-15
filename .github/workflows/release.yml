@@ -1,0 +1,64 @@
+name: Build and Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup MSYS2 MinGW64
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: >-
+            mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-binutils
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Pack embedded icons
+        shell: pwsh
+        run: |
+          pip install pillow
+          python scripts/pack_icons.py
+
+      - name: Build overlay and tests
+        run: |
+          windres src/app.rc -O coff -o app.res
+          g++ -O3 -std=c++17 -Wall -Wextra -DUNICODE -D_UNICODE -mwindows -municode \
+            src/main.cpp src/overlay.cpp src/settings_ui.cpp src/ui_font.cpp \
+            src/updater.cpp src/matcher.cpp src/detector.cpp src/config.cpp app.res \
+            -o poe2-currency-overlay.exe \
+            -lgdiplus -lgdi32 -luser32 -lshell32 -lcomctl32 -ldwmapi -lwinhttp \
+            -static -static-libgcc -static-libstdc++
+          g++ -O3 -std=c++17 -Wall -Wextra -DUNICODE -D_UNICODE -mconsole \
+            src/test_matcher.cpp src/updater.cpp src/matcher.cpp src/detector.cpp src/config.cpp \
+            -o test_matcher.exe \
+            -lgdiplus -lgdi32 -luser32 -lshell32 -lcomctl32 -ldwmapi -lwinhttp \
+            -static -static-libgcc -static-libstdc++
+
+      - name: Run unit tests
+        shell: pwsh
+        run: .\test_matcher.exe
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: poe2-currency-overlay.exe
+          generate_release_notes: true

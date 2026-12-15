@@ -3,8 +3,10 @@
 #include "config.h"
 #include "detector.h"
 
+#include <windows.h>
 #include <cstdint>
 #include <string>
+#include <unordered_set>
 #include <vector>
 
 struct TemplateSample {
@@ -86,8 +88,9 @@ public:
     static constexpr int kPatchSize = 32;
     static constexpr int kCoarseSize = 8;
 
-    bool load_templates(const std::wstring& root_dir, const AppConfig& cfg);
+    bool load_templates(const std::wstring& data_dir, HINSTANCE hInst = nullptr);
     size_t template_count() const { return templates_.size(); }
+    std::unordered_set<std::string> existing_keys() const;
 
     std::vector<CellMatch> match_inventory(const uint8_t* bgra, int width, int height,
                                            const AppConfig& cfg,
@@ -95,11 +98,15 @@ public:
                                            CellCache* cache = nullptr) const;
 
 private:
+    bool build_template_from_bgra32(const uint8_t* bgra32, int stride,
+                                    const std::string& category,
+                                    const std::string& id,
+                                    const std::string& name);
+    bool load_pack_bytes(const uint8_t* data, size_t size, std::unordered_set<std::string>& loaded_keys);
     bool load_png_template(const std::wstring& png_path,
                            const std::string& category,
                            const std::string& id,
-                           const std::string& name,
-                           uint32_t argb_color);
+                           const std::string& name);
 
     std::vector<IconTemplate> templates_;
 };

@@ -5,4 +5,5 @@ test_matcher.exe
 dist/
 assets/variants/
 assets/app_preview.png
+assets/icons_pack.bin
 icons/Custom/

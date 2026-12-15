@@ -21,8 +21,9 @@ constexpr int kCloseSz = 26;
 
 constexpr int kTabY = 58;
 constexpr int kTabH = 32;
-constexpr int kTabW = 136;
-constexpr int kTabX0 = 80;
+constexpr int kTabW = 118;
+constexpr int kTabGap = 6;
+constexpr int kTabX0 = 45;
 
 constexpr int kPanelX = 24;
 constexpr int kPanelY = 90;
@@ -34,8 +35,8 @@ constexpr int kSliderW = 210;
 
 constexpr int kBtnY = 540;
 constexpr int kBtnH = 38;
-constexpr int kBtnW = 156;
-constexpr int kBtnX[3] = {28, 212, 396};  // Calibrate, Defaults, Close
+constexpr int kBtnW = 168;
+constexpr int kBtnX[2] = {112, 300};  // Defaults, Close
 
 const char* kCatNames[15] = {
     "Currency", "Essences", "Delirium", "Breach", "Ritual",
@@ -281,9 +282,11 @@ void SettingsWindow::build_chrome_bitmap() {
                     static_cast<float>(kPanelW - 6), static_cast<float>(kPanelH - 6));
 }
 
-void SettingsWindow::open(HINSTANCE hInst, const AppConfig& cfg, bool initial_frozen, SettingsCallbacks cbs) {
+void SettingsWindow::open(HINSTANCE hInst, const AppConfig& cfg, bool initial_frozen,
+                          const UiUpdateState& initial_upd, SettingsCallbacks cbs) {
     if (hwnd_ && IsWindow(hwnd_)) {
         frozen_ = initial_frozen;
+        upd_state_ = initial_upd;
         InvalidateRect(hwnd_, nullptr, FALSE);
         SetForegroundWindow(hwnd_);
         return;
@@ -301,6 +304,7 @@ void SettingsWindow::open(HINSTANCE hInst, const AppConfig& cfg, bool initial_fr
 
     cfg_ = cfg;
     frozen_ = initial_frozen;
+    upd_state_ = initial_upd;
     cbs_ = std::move(cbs);
     active_tab_ = 0;
     dragging_slider_ = 0;
@@ -342,9 +346,16 @@ void SettingsWindow::set_frozen(bool frozen) {
     }
 }
 
-void SettingsWindow::notify_change(bool reload_templates, bool save_disk) {
+void SettingsWindow::set_update_state(const UiUpdateState& st) {
+    upd_state_ = st;
+    if (hwnd_ && IsWindow(hwnd_)) {
+        InvalidateRect(hwnd_, nullptr, FALSE);
+    }
+}
+
+void SettingsWindow::notify_change(bool save_disk) {
     if (cbs_.on_change) {
-        cbs_.on_change(cfg_, reload_templates, save_disk);
+        cbs_.on_change(cfg_, save_disk);
     }
 }
 
@@ -403,10 +414,10 @@ void SettingsWindow::paint(HDC hdc) {
             g.DrawLine(&pen_x, kCloseX + kCloseSz - 8, kCloseY + 8, kCloseX + 8, kCloseY + kCloseSz - 8);
         }
 
-        // 2. Sculpted Chamfered Stone Tabs (General | Hotkeys | Categories)
-        const wchar_t* tabs[3] = {L"General", L"Hotkeys", L"Categories"};
-        for (int i = 0; i < 3; ++i) {
-            float tx = static_cast<float>(kTabX0 + i * (kTabW + 8));
+        // 2. Sculpted Chamfered Stone Tabs (General | Hotkeys | Categories | Debug)
+        const wchar_t* tabs[4] = {L"General", L"Hotkeys", L"Categories", L"Debug"};
+        for (int i = 0; i < 4; ++i) {
+            float tx = static_cast<float>(kTabX0 + i * (kTabW + kTabGap));
             float ty = static_cast<float>(kTabY);
             float tw = static_cast<float>(kTabW);
             float th = static_cast<float>(kTabH);
@@ -575,36 +586,32 @@ void SettingsWindow::paint(HDC hdc) {
             draw_row_band(2, y, 44);
             draw_poe_string(g, L"Always-On", f_lbl, Gdiplus::RectF(kPanelX + 22.0f, static_cast<float>(y), 210.0f, 44.0f), fmt_l, col_lbl);
             draw_circle_toggle(kCtrlX, y + 11, cfg_.always_on);
-            y += 46;
+            y += 62;
 
-            // Row 3: Auto-Detect Grid
+            // Section 2: Updates & Icon Database
+            draw_poe_string(g, L"Updates & Icon Sync", f_sec,
+                            Gdiplus::RectF(kPanelX + 20.0f, static_cast<float>(y), 340.0f, 26.0f), fmt_l, col_sec, 1.2f);
+            y += 38;
+
             draw_row_band(3, y, 44);
-            draw_poe_string(g, L"Auto-Detect Grid", f_lbl, Gdiplus::RectF(kPanelX + 22.0f, static_cast<float>(y), 210.0f, 44.0f), fmt_l, col_lbl);
-            draw_circle_toggle(kCtrlX, y + 11, cfg_.auto_detect_grid);
+            draw_poe_string(g, L"Auto-Check On Startup", f_lbl, Gdiplus::RectF(kPanelX + 22.0f, static_cast<float>(y), 220.0f, 44.0f), fmt_l, col_lbl);
+            draw_circle_toggle(kCtrlX, y + 11, cfg_.auto_check_updates);
             y += 46;
 
-            // Row 4: Debug HUD
             draw_row_band(4, y, 44);
-            draw_poe_string(g, L"Debug Hud", f_lbl, Gdiplus::RectF(kPanelX + 22.0f, static_cast<float>(y), 210.0f, 44.0f), fmt_l, col_lbl);
-            draw_circle_toggle(kCtrlX, y + 11, cfg_.debug_mode);
+            draw_poe_string(g, L"Status", f_lbl, Gdiplus::RectF(kPanelX + 22.0f, static_cast<float>(y), 210.0f, 44.0f), fmt_l, col_lbl);
+            draw_poe_string(g, upd_state_.status_text.c_str(), f_val,
+                            Gdiplus::RectF(static_cast<float>(kCtrlX), static_cast<float>(y), 250.0f, 44.0f),
+                            fmt_l, upd_state_.update_ready ? Gdiplus::Color(245, 232, 198, 114) : col_val, 1.0f);
             y += 46;
 
-            // Row 5: Ignore Right Columns
             draw_row_band(5, y, 44);
-            draw_poe_string(g, L"Ignore Right Columns", f_lbl, Gdiplus::RectF(kPanelX + 22.0f, static_cast<float>(y), 210.0f, 44.0f), fmt_l, col_lbl);
-            draw_recessed_box(kCtrlX, y + 9, 30, 26, L"-", false);
-            wchar_t pbuf[16];
-            swprintf(pbuf, 16, L"%d", cfg_.protected_cols_right);
-            draw_poe_string(g, pbuf, f_val, Gdiplus::RectF(static_cast<float>(kCtrlX + 32), static_cast<float>(y + 9), 36.0f, 26.0f), fmt_c, col_val);
-            draw_recessed_box(kCtrlX + 70, y + 9, 30, 26, L"+", false);
-            y += 46;
-
-            // Row 6: Screenshot Freeze
-            draw_row_band(6, y, 44);
-            draw_poe_string(g, L"Screenshot Freeze", f_lbl, Gdiplus::RectF(kPanelX + 22.0f, static_cast<float>(y), 210.0f, 44.0f), fmt_l, col_lbl);
-            draw_recessed_box(kCtrlX, y + 8, 148, 28,
-                              frozen_ ? L"Frozen (On)" : L"Toggle Freeze",
-                              frozen_ || (hover_btn_ == 4));
+            draw_poe_string(g, L"Software & Icons", f_lbl, Gdiplus::RectF(kPanelX + 22.0f, static_cast<float>(y), 210.0f, 44.0f), fmt_l, col_lbl);
+            std::wstring upd_btn = upd_state_.busy
+                ? L"Checking..."
+                : (upd_state_.update_ready ? (L"Install " + upd_state_.new_version) : L"Check Updates");
+            draw_recessed_box(kCtrlX, y + 8, 172, 28, upd_btn.c_str(),
+                              upd_state_.update_ready || (hover_btn_ == 4));
         } else if (active_tab_ == 1) {
             int y = kPanelY + 18;
             draw_poe_string(g, L"Keybind Settings", f_sec,
@@ -625,7 +632,7 @@ void SettingsWindow::paint(HDC hdc) {
                 draw_recessed_box(kCtrlX, y + 10, 220, 30, txt.c_str(), cap);
                 y += 52;
             }
-        } else {
+        } else if (active_tab_ == 2) {
             int y = kPanelY + 18;
             draw_poe_string(g, L"Highlighted Categories", f_sec,
                             Gdiplus::RectF(kPanelX + 20.0f, static_cast<float>(y), 380.0f, 26.0f), fmt_l, col_sec, 1.2f);
@@ -643,19 +650,64 @@ void SettingsWindow::paint(HDC hdc) {
                                 Gdiplus::RectF(static_cast<float>(cx + 30), static_cast<float>(cy - 1), 132.0f, 24.0f),
                                 fmt_l, en ? col_lbl : col_muted);
             }
+        } else {
+            // Tab 3: Debug & Calibration
+            int y = kPanelY + 18;
+            draw_poe_string(g, L"Diagnostics & Calibration", f_sec,
+                            Gdiplus::RectF(kPanelX + 20.0f, static_cast<float>(y), 380.0f, 26.0f), fmt_l, col_sec, 1.2f);
+            y += 42;
+
+            // Row 0: Auto-Detect Grid
+            draw_row_band(0, y, 48);
+            draw_poe_string(g, L"Auto-Detect Grid", f_lbl, Gdiplus::RectF(kPanelX + 22.0f, static_cast<float>(y), 220.0f, 48.0f), fmt_l, col_lbl);
+            draw_circle_toggle(kCtrlX, y + 13, cfg_.auto_detect_grid);
+            y += 50;
+
+            // Row 1: Manual Grid Calibration
+            draw_row_band(1, y, 48);
+            draw_poe_string(g, L"Manual Calibration", f_lbl, Gdiplus::RectF(kPanelX + 22.0f, static_cast<float>(y), 220.0f, 48.0f), fmt_l, col_lbl);
+            draw_recessed_box(kCtrlX, y + 10, 152, 28, L"Calibrate Grid", hover_btn_ == 5);
+            y += 50;
+
+            // Row 2: Debug HUD
+            draw_row_band(2, y, 48);
+            draw_poe_string(g, L"Debug Hud", f_lbl, Gdiplus::RectF(kPanelX + 22.0f, static_cast<float>(y), 220.0f, 48.0f), fmt_l, col_lbl);
+            draw_circle_toggle(kCtrlX, y + 13, cfg_.debug_mode);
+            y += 50;
+
+            // Row 3: Ignore Right Columns
+            draw_row_band(3, y, 48);
+            draw_poe_string(g, L"Ignore Right Columns", f_lbl, Gdiplus::RectF(kPanelX + 22.0f, static_cast<float>(y), 220.0f, 48.0f), fmt_l, col_lbl);
+            draw_recessed_box(kCtrlX, y + 11, 30, 26, L"-", false);
+            wchar_t pbuf[16];
+            swprintf(pbuf, 16, L"%d", cfg_.protected_cols_right);
+            draw_poe_string(g, pbuf, f_val, Gdiplus::RectF(static_cast<float>(kCtrlX + 32), static_cast<float>(y + 11), 36.0f, 26.0f), fmt_c, col_val);
+            draw_recessed_box(kCtrlX + 70, y + 11, 30, 26, L"+", false);
+            y += 50;
+
+            // Row 4: Screenshot Freeze
+            draw_row_band(4, y, 48);
+            draw_poe_string(g, L"Screenshot Freeze", f_lbl, Gdiplus::RectF(kPanelX + 22.0f, static_cast<float>(y), 220.0f, 48.0f), fmt_l, col_lbl);
+            draw_recessed_box(kCtrlX, y + 10, 152, 28,
+                              frozen_ ? L"Frozen (On)" : L"Toggle Freeze",
+                              frozen_ || (hover_btn_ == 4));
+            y += 50;
+
+            // Row 5: AppData Folder
+            draw_row_band(5, y, 48);
+            draw_poe_string(g, L"AppData Directory", f_lbl, Gdiplus::RectF(kPanelX + 22.0f, static_cast<float>(y), 220.0f, 48.0f), fmt_l, col_lbl);
+            draw_recessed_box(kCtrlX, y + 10, 152, 28, L"Open Folder", hover_btn_ == 6);
         }
 
-        // 3. PoE2 Bottom Bar (Calibrate | Defaults | Close)
-        const wchar_t* btn_labels[3] = {L"Calibrate", L"Defaults", L"Close"};
-        for (int i = 0; i < 3; ++i) {
+        // 3. PoE2 Bottom Bar (Defaults | Close)
+        const wchar_t* btn_labels[2] = {L"Defaults", L"Close"};
+        for (int i = 0; i < 2; ++i) {
             bool hov = (hover_btn_ == i);
             int bx = kBtnX[i];
 
-            // Sunken black socket
             Gdiplus::SolidBrush sock(Gdiplus::Color(255, 6, 5, 4));
             g.FillRectangle(&sock, bx - 3, kBtnY - 3, kBtnW + 6, kBtnH + 6);
 
-            // 3-stop PoE2 vertical metallic gradient with warm bottom inner glow
             Gdiplus::LinearGradientBrush bb(
                 Gdiplus::Point(bx, kBtnY), Gdiplus::Point(bx, kBtnY + kBtnH),
                 hov ? Gdiplus::Color(255, 58, 49, 34) : Gdiplus::Color(255, 34, 30, 24),
@@ -702,7 +754,7 @@ void SettingsWindow::update_slider_from_x(int slider_id, int x, bool save_disk) 
         }
     }
     if (changed || save_disk) {
-        notify_change(false, save_disk);
+        notify_change(save_disk);
         InvalidateRect(hwnd_, nullptr, FALSE);
     }
 }
@@ -721,8 +773,8 @@ void SettingsWindow::on_lbutton_down(int x, int y) {
         return;
     }
 
-    for (int i = 0; i < 3; ++i) {
-        int tx = kTabX0 + i * (kTabW + 8);
+    for (int i = 0; i < 4; ++i) {
+        int tx = kTabX0 + i * (kTabW + kTabGap);
         if (pt_in_rect(x, y, tx, kTabY, kTabW, kTabH)) {
             active_tab_ = i;
             InvalidateRect(hwnd_, nullptr, FALSE);
@@ -730,24 +782,19 @@ void SettingsWindow::on_lbutton_down(int x, int y) {
         }
     }
 
-    // Bottom buttons: Calibrate | Defaults | Close
+    // Bottom buttons: Defaults | Close
     if (pt_in_rect(x, y, kBtnX[0], kBtnY, kBtnW, kBtnH)) {
-        close();
-        if (cbs_.on_calibrate) cbs_.on_calibrate();
-        return;
-    }
-    if (pt_in_rect(x, y, kBtnX[1], kBtnY, kBtnW, kBtnH)) {
         AppConfig def = default_config();
         def.inv_left = cfg_.inv_left;
         def.inv_top = cfg_.inv_top;
         def.inv_right = cfg_.inv_right;
         def.inv_bottom = cfg_.inv_bottom;
         cfg_ = def;
-        notify_change(true, true);
+        notify_change(true);
         InvalidateRect(hwnd_, nullptr, FALSE);
         return;
     }
-    if (pt_in_rect(x, y, kBtnX[2], kBtnY, kBtnW, kBtnH)) {
+    if (pt_in_rect(x, y, kBtnX[1], kBtnY, kBtnW, kBtnH)) {
         close();
         return;
     }
@@ -770,42 +817,21 @@ void SettingsWindow::on_lbutton_down(int x, int y) {
         row_y += 46;
         if (pt_in_rect(x, y, kPanelX + 16, row_y, kPanelW - 32, 44)) {
             cfg_.always_on = !cfg_.always_on;
-            notify_change(false, true);
+            notify_change(true);
             InvalidateRect(hwnd_, nullptr, FALSE);
             return;
         }
-        row_y += 46;
+        row_y += 62 + 38;
         if (pt_in_rect(x, y, kPanelX + 16, row_y, kPanelW - 32, 44)) {
-            cfg_.auto_detect_grid = !cfg_.auto_detect_grid;
-            notify_change(false, true);
+            cfg_.auto_check_updates = !cfg_.auto_check_updates;
+            notify_change(true);
             InvalidateRect(hwnd_, nullptr, FALSE);
             return;
         }
-        row_y += 46;
-        if (pt_in_rect(x, y, kPanelX + 16, row_y, kPanelW - 32, 44)) {
-            cfg_.debug_mode = !cfg_.debug_mode;
-            notify_change(false, true);
-            InvalidateRect(hwnd_, nullptr, FALSE);
-            return;
-        }
-        row_y += 46;
-        if (pt_in_rect(x, y, kCtrlX, row_y + 7, 32, 30)) {
-            cfg_.protected_cols_right = std::max(0, cfg_.protected_cols_right - 1);
-            notify_change(false, true);
-            InvalidateRect(hwnd_, nullptr, FALSE);
-            return;
-        }
-        if (pt_in_rect(x, y, kCtrlX + 68, row_y + 7, 32, 30)) {
-            cfg_.protected_cols_right = std::min(6, cfg_.protected_cols_right + 1);
-            notify_change(false, true);
-            InvalidateRect(hwnd_, nullptr, FALSE);
-            return;
-        }
-        row_y += 46;
-        if (pt_in_rect(x, y, kCtrlX, row_y + 6, 152, 32)) {
-            if (cbs_.on_freeze) {
-                frozen_ = cbs_.on_freeze();
-                InvalidateRect(hwnd_, nullptr, FALSE);
+        row_y += 46 + 46;
+        if (pt_in_rect(x, y, kCtrlX, row_y + 6, 174, 32)) {
+            if (!upd_state_.busy && cbs_.on_check_or_install_update) {
+                cbs_.on_check_or_install_update();
             }
             return;
         }
@@ -819,7 +845,7 @@ void SettingsWindow::on_lbutton_down(int x, int y) {
             }
             row_y += 52;
         }
-    } else {
+    } else if (active_tab_ == 2) {
         int base_y = kPanelY + 66;
         for (int i = 0; i < 15; ++i) {
             int col = i % 3;
@@ -828,10 +854,58 @@ void SettingsWindow::on_lbutton_down(int x, int y) {
             int cy = base_y + row * 58;
             if (pt_in_rect(x, y, cx, cy - 6, 162, 36)) {
                 cfg_.categories[kCatNames[i]].enabled = !cfg_.categories[kCatNames[i]].enabled;
-                notify_change(true, true);
+                notify_change(true);
                 InvalidateRect(hwnd_, nullptr, FALSE);
                 return;
             }
+        }
+    } else {
+        // Tab 3: Debug & Calibration
+        int row_y = kPanelY + 60;
+        if (pt_in_rect(x, y, kPanelX + 16, row_y, kPanelW - 32, 48)) {
+            cfg_.auto_detect_grid = !cfg_.auto_detect_grid;
+            notify_change(true);
+            InvalidateRect(hwnd_, nullptr, FALSE);
+            return;
+        }
+        row_y += 50;
+        if (pt_in_rect(x, y, kCtrlX, row_y + 8, 156, 32)) {
+            close();
+            if (cbs_.on_calibrate) cbs_.on_calibrate();
+            return;
+        }
+        row_y += 50;
+        if (pt_in_rect(x, y, kPanelX + 16, row_y, kPanelW - 32, 48)) {
+            cfg_.debug_mode = !cfg_.debug_mode;
+            notify_change(true);
+            InvalidateRect(hwnd_, nullptr, FALSE);
+            return;
+        }
+        row_y += 50;
+        if (pt_in_rect(x, y, kCtrlX, row_y + 9, 32, 30)) {
+            cfg_.protected_cols_right = std::max(0, cfg_.protected_cols_right - 1);
+            notify_change(true);
+            InvalidateRect(hwnd_, nullptr, FALSE);
+            return;
+        }
+        if (pt_in_rect(x, y, kCtrlX + 68, row_y + 9, 32, 30)) {
+            cfg_.protected_cols_right = std::min(6, cfg_.protected_cols_right + 1);
+            notify_change(true);
+            InvalidateRect(hwnd_, nullptr, FALSE);
+            return;
+        }
+        row_y += 50;
+        if (pt_in_rect(x, y, kCtrlX, row_y + 8, 156, 32)) {
+            if (cbs_.on_freeze) {
+                frozen_ = cbs_.on_freeze();
+                InvalidateRect(hwnd_, nullptr, FALSE);
+            }
+            return;
+        }
+        row_y += 50;
+        if (pt_in_rect(x, y, kCtrlX, row_y + 8, 156, 32)) {
+            if (cbs_.on_open_data_folder) cbs_.on_open_data_folder();
+            return;
         }
     }
     InvalidateRect(hwnd_, nullptr, FALSE);
@@ -845,9 +919,12 @@ void SettingsWindow::on_mouse_move(int x, int y) {
 
     int nh = -1;
     if (pt_in_rect(x, y, kCloseX - 4, kCloseY - 4, kCloseSz + 8, kCloseSz + 8)) nh = 3;
-    else if (active_tab_ == 0 && pt_in_rect(x, y, kCtrlX, kPanelY + 56 + 6 * 46 + 6, 152, 32)) nh = 4;
+    else if (active_tab_ == 0 && pt_in_rect(x, y, kCtrlX, kPanelY + 56 + 46 + 46 + 100 + 92 + 6, 174, 32)) nh = 4;
+    else if (active_tab_ == 3 && pt_in_rect(x, y, kCtrlX, kPanelY + 60 + 50 + 8, 156, 32)) nh = 5;
+    else if (active_tab_ == 3 && pt_in_rect(x, y, kCtrlX, kPanelY + 60 + 4 * 50 + 8, 156, 32)) nh = 4;
+    else if (active_tab_ == 3 && pt_in_rect(x, y, kCtrlX, kPanelY + 60 + 5 * 50 + 8, 156, 32)) nh = 6;
     else {
-        for (int i = 0; i < 3; ++i) {
+        for (int i = 0; i < 2; ++i) {
             if (pt_in_rect(x, y, kBtnX[i], kBtnY, kBtnW, kBtnH)) nh = i;
         }
     }
@@ -859,11 +936,9 @@ void SettingsWindow::on_mouse_move(int x, int y) {
 
 void SettingsWindow::on_lbutton_up() {
     if (dragging_slider_ != 0) {
-        int sid = dragging_slider_;
         dragging_slider_ = 0;
         ReleaseCapture();
-        notify_change(false, true);
-        (void)sid;
+        notify_change(true);
     }
 }
 
@@ -882,7 +957,7 @@ void SettingsWindow::on_key_down(WPARAM vk) {
             };
             *targets[capturing_hk_] = bound;
             capturing_hk_ = -1;
-            notify_change(false, true);
+            notify_change(true);
             InvalidateRect(hwnd_, nullptr, FALSE);
         }
         return;

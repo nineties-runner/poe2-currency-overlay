@@ -304,46 +304,23 @@ int get_png_encoder_clsid(CLSID* pClsid) {
 
 }  // namespace
 
-bool TemplateMatcher::load_png_template(const std::wstring& png_path,
-                                        const std::string& category,
-                                        const std::string& id,
-                                        const std::string& name,
-                                        uint32_t argb_color) {
-    Gdiplus::Bitmap src(png_path.c_str());
-    if (src.GetLastStatus() != Gdiplus::Ok || src.GetWidth() == 0 || src.GetHeight() == 0) {
-        return false;
-    }
-
-    Gdiplus::Bitmap scaled(kPatchSize, kPatchSize, PixelFormat32bppARGB);
-    {
-        Gdiplus::Graphics g(&scaled);
-        g.SetInterpolationMode(Gdiplus::InterpolationModeHighQualityBicubic);
-        g.SetPixelOffsetMode(Gdiplus::PixelOffsetModeHalf);
-        g.Clear(Gdiplus::Color(0, 0, 0, 0));
-        g.DrawImage(&src, 0, 0, kPatchSize, kPatchSize);
-    }
-
-    Gdiplus::Rect rect(0, 0, kPatchSize, kPatchSize);
-    Gdiplus::BitmapData bd;
-    if (scaled.LockBits(&rect, Gdiplus::ImageLockModeRead, PixelFormat32bppARGB, &bd) != Gdiplus::Ok) {
-        return false;
-    }
-
+bool TemplateMatcher::build_template_from_bgra32(const uint8_t* base, int stride,
+                                                 const std::string& category,
+                                                 const std::string& id,
+                                                 const std::string& name) {
     IconTemplate tmpl;
     tmpl.category = category;
     tmpl.id = id;
     tmpl.name = name;
-    tmpl.argb_color = argb_color;
+    tmpl.argb_color = 0xFFFFD700;
 
     double sum_b = 0.0, sum_g = 0.0, sum_r = 0.0;
-    const uint8_t* base = static_cast<const uint8_t*>(bd.Scan0);
     for (int y = 0; y < kPatchSize; ++y) {
-        const uint8_t* row = base + y * bd.Stride;
+        const uint8_t* row = base + y * stride;
         for (int x = 0; x < kPatchSize; ++x) {
             if (!is_active_mask_pixel(x, y)) continue;
             const uint8_t* px = row + x * 4;
-            uint8_t a = px[3];
-            if (a < 128) continue;
+            if (px[3] < 128) continue;
 
             TemplateSample s;
             s.idx = static_cast<uint16_t>(y * kPatchSize + x);
@@ -356,14 +333,14 @@ bool TemplateMatcher::load_png_template(const std::wstring& png_path,
             sum_r += s.r;
         }
     }
-    // Build 8x8 coarse template before UnlockBits
+
     double c_sum_b = 0.0, c_sum_g = 0.0, c_sum_r = 0.0;
     for (int cy = 0; cy < kCoarseSize; ++cy) {
         for (int cx = 0; cx < kCoarseSize; ++cx) {
             if (!is_coarse_mask_pixel(cx, cy)) continue;
             int sb = 0, sg = 0, sr = 0, sa = 0;
             for (int dy = 0; dy < 4; ++dy) {
-                const uint8_t* row = base + (cy * 4 + dy) * bd.Stride + cx * 4 * 4;
+                const uint8_t* row = base + (cy * 4 + dy) * stride + cx * 4 * 4;
                 for (int dx = 0; dx < 4; ++dx) {
                     sb += row[dx * 4 + 0];
                     sg += row[dx * 4 + 1];
@@ -404,11 +381,7 @@ bool TemplateMatcher::load_png_template(const std::wstring& png_path,
         tmpl.coarse_samples.clear();
     }
 
-    scaled.UnlockBits(&bd);
-
-    if (tmpl.samples.size() < 20) {
-        return false;
-    }
+    if (tmpl.samples.size() < 20) return false;
 
     double inv_n = 1.0 / static_cast<double>(tmpl.samples.size());
     tmpl.mean_b = static_cast<float>(sum_b * inv_n);
@@ -422,19 +395,118 @@ bool TemplateMatcher::load_png_template(const std::wstring& png_path,
         double dr = s.r - tmpl.mean_r;
         norm_sq += db * db + dg * dg + dr * dr;
     }
-    if (norm_sq < 1.0) {
-        return false;
-    }
+    if (norm_sq < 1.0) return false;
     tmpl.inv_norm = static_cast<float>(1.0 / std::sqrt(norm_sq));
 
     templates_.push_back(std::move(tmpl));
     return true;
 }
 
-bool TemplateMatcher::load_templates(const std::wstring& root_dir, const AppConfig& cfg) {
-    templates_.clear();
+bool TemplateMatcher::load_pack_bytes(const uint8_t* data, size_t size,
+                                      std::unordered_set<std::string>& loaded_keys) {
+    if (!data || size < 12 || memcmp(data, "POE2ICN1", 8) != 0) return false;
+    uint32_t count = 0;
+    memcpy(&count, data + 8, 4);
+    size_t pos = 12;
 
-    std::wstring manifest_path = root_dir + L"\\icons\\manifest.tsv";
+    auto read_str = [&](std::string& out) -> bool {
+        if (pos + 2 > size) return false;
+        uint16_t len = 0;
+        memcpy(&len, data + pos, 2);
+        pos += 2;
+        if (pos + len > size) return false;
+        out.assign(reinterpret_cast<const char*>(data + pos), len);
+        pos += len;
+        return true;
+    };
+
+    for (uint32_t i = 0; i < count; ++i) {
+        std::string cat, id, name;
+        if (!read_str(cat) || !read_str(id) || !read_str(name)) break;
+        if (pos + 4096 > size) break;
+        const uint8_t* bgra = data + pos;
+        pos += 4096;
+
+        std::string key = cat + "/" + id;
+        if (loaded_keys.insert(key).second) {
+            build_template_from_bgra32(bgra, kPatchSize * 4, cat, id, name);
+        }
+    }
+    return !templates_.empty();
+}
+
+bool TemplateMatcher::load_png_template(const std::wstring& png_path,
+                                        const std::string& category,
+                                        const std::string& id,
+                                        const std::string& name) {
+    Gdiplus::Bitmap src(png_path.c_str());
+    if (src.GetLastStatus() != Gdiplus::Ok || src.GetWidth() == 0 || src.GetHeight() == 0) {
+        return false;
+    }
+
+    Gdiplus::Bitmap scaled(kPatchSize, kPatchSize, PixelFormat32bppARGB);
+    {
+        Gdiplus::Graphics g(&scaled);
+        g.SetInterpolationMode(Gdiplus::InterpolationModeHighQualityBicubic);
+        g.SetPixelOffsetMode(Gdiplus::PixelOffsetModeHalf);
+        g.Clear(Gdiplus::Color(0, 0, 0, 0));
+        g.DrawImage(&src, 0, 0, kPatchSize, kPatchSize);
+    }
+
+    Gdiplus::Rect rect(0, 0, kPatchSize, kPatchSize);
+    Gdiplus::BitmapData bd;
+    if (scaled.LockBits(&rect, Gdiplus::ImageLockModeRead, PixelFormat32bppARGB, &bd) != Gdiplus::Ok) {
+        return false;
+    }
+    bool ok = build_template_from_bgra32(static_cast<const uint8_t*>(bd.Scan0), bd.Stride, category, id, name);
+    scaled.UnlockBits(&bd);
+    return ok;
+}
+
+std::unordered_set<std::string> TemplateMatcher::existing_keys() const {
+    std::unordered_set<std::string> keys;
+    keys.reserve(templates_.size());
+    for (const auto& t : templates_) {
+        keys.insert(t.category + "/" + t.id);
+    }
+    return keys;
+}
+
+bool TemplateMatcher::load_templates(const std::wstring& data_dir, HINSTANCE hInst) {
+    templates_.clear();
+    std::unordered_set<std::string> loaded_keys;
+
+    // 1. Fast load from embedded icons_pack.bin resource (ID 203)
+    bool loaded_pack = false;
+    if (hInst) {
+        HRSRC hRes = FindResourceW(hInst, MAKEINTRESOURCEW(203), RT_RCDATA);
+        if (hRes) {
+            HGLOBAL hMem = LoadResource(hInst, hRes);
+            if (hMem) {
+                const uint8_t* ptr = static_cast<const uint8_t*>(LockResource(hMem));
+                DWORD sz = SizeofResource(hInst, hRes);
+                loaded_pack = load_pack_bytes(ptr, sz, loaded_keys);
+            }
+        }
+    }
+
+    // 2. Fallback: load assets/icons_pack.bin from disk (e.g. in test_matcher.exe)
+    if (!loaded_pack) {
+        std::wstring pack_path = data_dir + L"\\assets\\icons_pack.bin";
+        std::ifstream pin(pack_path.c_str(), std::ios::binary | std::ios::ate);
+        if (pin.is_open()) {
+            auto sz = pin.tellg();
+            if (sz > 12) {
+                std::vector<uint8_t> buf(static_cast<size_t>(sz));
+                pin.seekg(0);
+                pin.read(reinterpret_cast<char*>(buf.data()), sz);
+                loaded_pack = load_pack_bytes(buf.data(), buf.size(), loaded_keys);
+            }
+        }
+    }
+
+    // 3. Overlay any OTA delta icons from data_dir/icons/manifest.tsv
+    std::wstring manifest_path = data_dir + L"\\icons\\manifest.tsv";
     std::ifstream in(manifest_path.c_str());
     if (in.is_open()) {
         std::string line;
@@ -449,40 +521,36 @@ bool TemplateMatcher::load_templates(const std::wstring& root_dir, const AppConf
             if (!std::getline(ss, name, '\t')) continue;
             if (!std::getline(ss, rel_path, '\t')) continue;
 
-            if (cfg.exclude_ids.count(id) > 0) continue;
-
-            auto it = cfg.categories.find(cat);
-            if (it == cfg.categories.end() || !it->second.enabled) {
-                continue;
-            }
+            std::string key = cat + "/" + id;
+            if (loaded_keys.count(key) > 0) continue;
 
             std::wstring wrel = utf8_to_wide(rel_path);
             for (wchar_t& ch : wrel) {
                 if (ch == L'/') ch = L'\\';
             }
-            std::wstring full_path = root_dir + L"\\" + wrel;
-            load_png_template(full_path, cat, id, name, it->second.argb_color);
+            std::wstring full_path = data_dir + L"\\" + wrel;
+            if (load_png_template(full_path, cat, id, name)) {
+                loaded_keys.insert(key);
+            }
         }
     }
 
-    // Load any custom user-captured icons from icons/Custom/*.png
-    auto custom_it = cfg.categories.find("Custom");
-    if (custom_it != cfg.categories.end() && custom_it->second.enabled) {
-        std::wstring custom_glob = root_dir + L"\\icons\\Custom\\*.png";
-        WIN32_FIND_DATAW fd{};
-        HANDLE hFind = FindFirstFileW(custom_glob.c_str(), &fd);
-        if (hFind != INVALID_HANDLE_VALUE) {
-            do {
-                if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) continue;
-                std::wstring fname = fd.cFileName;
-                std::wstring full_path = root_dir + L"\\icons\\Custom\\" + fname;
-                std::string id = wide_to_utf8(fname);
-                if (cfg.exclude_ids.count(id) == 0) {
-                    load_png_template(full_path, "Custom", id, id, custom_it->second.argb_color);
-                }
-            } while (FindNextFileW(hFind, &fd));
-            FindClose(hFind);
-        }
+    // 4. Load any custom user-captured icons from data_dir/icons/Custom/*.png
+    std::wstring custom_glob = data_dir + L"\\icons\\Custom\\*.png";
+    WIN32_FIND_DATAW fd{};
+    HANDLE hFind = FindFirstFileW(custom_glob.c_str(), &fd);
+    if (hFind != INVALID_HANDLE_VALUE) {
+        do {
+            if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) continue;
+            std::wstring fname = fd.cFileName;
+            std::wstring full_path = data_dir + L"\\icons\\Custom\\" + fname;
+            std::string id = wide_to_utf8(fname);
+            std::string key = "Custom/" + id;
+            if (loaded_keys.insert(key).second) {
+                load_png_template(full_path, "Custom", id, id);
+            }
+        } while (FindNextFileW(hFind, &fd));
+        FindClose(hFind);
     }
 
     return !templates_.empty();
@@ -510,6 +578,19 @@ std::vector<CellMatch> TemplateMatcher::match_inventory(const uint8_t* bgra, int
         cache->entries.assign(static_cast<size_t>(cols * rows), CellCacheEntry{});
     }
 
+    std::vector<size_t> active_indices;
+    active_indices.reserve(templates_.size());
+    for (size_t i = 0; i < templates_.size(); ++i) {
+        const auto& t = templates_[i];
+        if (cfg.exclude_ids.count(t.id) > 0) continue;
+        auto it = cfg.categories.find(t.category);
+        if (it == cfg.categories.end() || !it->second.enabled) continue;
+        active_indices.push_back(i);
+    }
+    if (active_indices.empty()) {
+        return matches;
+    }
+
     uint8_t patch32[kPatchSize * kPatchSize * 4];
     uint8_t patch8[kCoarseSize * kCoarseSize * 3];
     struct Cand {
@@ -518,8 +599,8 @@ std::vector<CellMatch> TemplateMatcher::match_inventory(const uint8_t* bgra, int
     };
     std::vector<Cand> coarse_cands;
     std::vector<Cand> fine_cands;
-    coarse_cands.reserve(templates_.size());
-    fine_cands.reserve(16);
+    coarse_cands.reserve(active_indices.size());
+    fine_cands.reserve(24);
 
     for (int r = 0; r < rows; ++r) {
         float ry0 = r * cell_h;
@@ -566,10 +647,10 @@ std::vector<CellMatch> TemplateMatcher::match_inventory(const uint8_t* bgra, int
                 continue;
             }
 
-            // Stage 1: Coarse 8x8 NCC across all templates -> top 24
+            // Stage 1: Coarse 8x8 NCC across active templates -> top 24
             coarse_cands.clear();
-            for (size_t i = 0; i < templates_.size(); ++i) {
-                coarse_cands.push_back({i, compute_coarse_ncc(templates_[i], patch8)});
+            for (size_t idx : active_indices) {
+                coarse_cands.push_back({idx, compute_coarse_ncc(templates_[idx], patch8)});
             }
             size_t coarse_limit = std::min<size_t>(24, coarse_cands.size());
             std::partial_sort(coarse_cands.begin(), coarse_cands.begin() + coarse_limit, coarse_cands.end(),
@@ -614,6 +695,8 @@ std::vector<CellMatch> TemplateMatcher::match_inventory(const uint8_t* bgra, int
 
             bool matched = (best_score >= cfg.match_threshold);
             const auto& t = templates_[best_idx];
+            auto cat_it = cfg.categories.find(t.category);
+            uint32_t color = (cat_it != cfg.categories.end()) ? cat_it->second.argb_color : t.argb_color;
 
             CellDebugInfo dbg;
             dbg.col = c;
@@ -628,7 +711,7 @@ std::vector<CellMatch> TemplateMatcher::match_inventory(const uint8_t* bgra, int
             dbg.best_id = t.id;
             dbg.best_name = t.name;
             dbg.best_category = t.category;
-            dbg.argb_color = t.argb_color;
+            dbg.argb_color = color;
             if (out_debug) out_debug->push_back(dbg);
 
             CellMatch m;
@@ -641,7 +724,7 @@ std::vector<CellMatch> TemplateMatcher::match_inventory(const uint8_t* bgra, int
                 m.id = t.id;
                 m.name = t.name;
                 m.score = best_score;
-                m.argb_color = t.argb_color;
+                m.argb_color = color;
                 matches.push_back(m);
             }
 
